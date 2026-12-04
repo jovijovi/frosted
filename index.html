@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Frosted</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <main id="glass-surface" class="glass-surface" aria-label="Frosted Glass Surface">
+      <canvas id="backdrop-canvas" class="backdrop-canvas" aria-hidden="true"></canvas>
+      <div id="tint-layer" class="tint-layer" aria-hidden="true"></div>
+      <div id="grain-layer" class="grain-layer" aria-hidden="true"></div>
+      <div id="rim-layer" class="rim-layer" aria-hidden="true"></div>
+
+      <!-- 8-directional frameless resize handles -->
+      <div class="resize-handle resize-n" data-resize="North" aria-hidden="true"></div>
+      <div class="resize-handle resize-s" data-resize="South" aria-hidden="true"></div>
+      <div class="resize-handle resize-e" data-resize="East" aria-hidden="true"></div>
+      <div class="resize-handle resize-w" data-resize="West" aria-hidden="true"></div>
+      <div class="resize-handle resize-ne" data-resize="NorthEast" aria-hidden="true"></div>
+      <div class="resize-handle resize-nw" data-resize="NorthWest" aria-hidden="true"></div>
+      <div class="resize-handle resize-se" data-resize="SouthEast" aria-hidden="true"></div>
+      <div class="resize-handle resize-sw" data-resize="SouthWest" aria-hidden="true"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

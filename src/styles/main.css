@@ -1,0 +1,183 @@
+:root {
+  --glass-radius: 12px;
+  --glass-tint: rgba(248, 250, 252, 0.52);
+  --glass-blur-px: 27px;
+  --glass-grain-opacity: 0.09;
+  --glass-rim-highlight: rgba(255, 255, 255, 0.52);
+  --glass-rim-outer: rgba(15, 23, 42, 0.16);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family:
+    "Inter",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    "Noto Sans CJK SC",
+    system-ui,
+    sans-serif;
+}
+
+.glass-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--glass-radius);
+  overflow: hidden;
+  cursor: grab;
+  background: transparent;
+}
+
+.glass-surface:active {
+  cursor: grabbing;
+}
+
+/* Linux fallback captured desktop canvas with overscan so Gaussian blur edges never bleed */
+.backdrop-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.12);
+  filter: blur(var(--glass-blur-px));
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+.backdrop-canvas.has-image {
+  opacity: 1;
+}
+
+/* Primary frosted glass tint wash */
+.tint-layer {
+  position: absolute;
+  inset: 0;
+  background: var(--glass-tint);
+  transition: background-color 80ms linear;
+  pointer-events: none;
+}
+
+/* Procedural micro-etched sandblasted glass grain */
+.grain-layer {
+  position: absolute;
+  inset: 0;
+  opacity: var(--glass-grain-opacity);
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+}
+
+/* Inset dual optical rim stays unclipped inside overflow:hidden on light and dark desktops */
+.rim-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--glass-radius);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-rim-outer),
+    inset 0 0 0 2px var(--glass-rim-highlight),
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+
+.glass-surface.is-fullscreen .rim-layer {
+  box-shadow: none;
+}
+
+/* 8-directional frameless resize handles (safe down to 128x128 minimum) */
+.resize-handle {
+  position: absolute;
+  z-index: 20;
+}
+
+.glass-surface.is-fullscreen .resize-handle {
+  display: none;
+}
+
+.resize-n {
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.resize-s {
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.resize-e {
+  top: 12px;
+  right: 0;
+  bottom: 12px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.resize-w {
+  top: 12px;
+  left: 0;
+  bottom: 12px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.resize-ne {
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+
+.resize-nw {
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+
+.resize-se {
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+
+.resize-sw {
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-canvas,
+  .tint-layer {
+    transition: none;
+  }
+}
