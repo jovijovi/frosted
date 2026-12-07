@@ -38,6 +38,7 @@ function makeBackdrop(overrides: Partial<BackdropInfo> = {}): BackdropInfo {
     has_native_compositor_blur: false,
     supports_gnome_extension: true,
     gnome_extension_state: "not_installed",
+    gnome_extension_update_available: false,
     strategy: "gnome_shell_host",
     ...overrides,
   };
@@ -128,6 +129,13 @@ describe("isCompositorBlurActive", () => {
       isCompositorBlurActive(
         { linux_blur_mode: "gnome_extension" },
         makeBackdrop({ gnome_extension_state: "active" }),
+      ),
+    ).toBe(true);
+
+    expect(
+      isCompositorBlurActive(
+        { linux_blur_mode: "gnome_extension" },
+        makeBackdrop({ gnome_extension_state: "active_needs_relogin" }),
       ),
     ).toBe(true);
   });

@@ -223,18 +223,42 @@ function renderGnomeSection(snapshot: StateSnapshot, lang: EffectiveLanguage): v
   }
 
   extActionsEl.hidden = false;
+  installExtBtn.textContent = backdrop.gnome_extension_update_available
+    ? t(lang, "extUpdateBtn")
+    : t(lang, "extInstallBtn");
+
   if (extState === "active") {
-    extStatusDot.classList.add("dot-active");
-    extStatusText.textContent = t(lang, "extStatusActive");
-    installExtBtn.hidden = true;
-    uninstallExtBtn.hidden = false;
-    extNoticeEl.hidden = true;
-  } else if (extState === "installed_needs_relogin") {
+    if (backdrop.gnome_extension_update_available) {
+      extStatusDot.classList.add("dot-warn");
+      extStatusText.textContent = t(lang, "extStatusUpdateReady");
+      installExtBtn.hidden = false;
+      uninstallExtBtn.hidden = false;
+      extNoticeEl.textContent = t(lang, "extUpdateHint");
+      extNoticeEl.className = "status-notice";
+      extNoticeEl.hidden = false;
+    } else {
+      extStatusDot.classList.add("dot-active");
+      extStatusText.textContent = t(lang, "extStatusActive");
+      installExtBtn.hidden = true;
+      uninstallExtBtn.hidden = false;
+      extNoticeEl.hidden = true;
+    }
+  } else if (extState === "active_needs_relogin") {
     extStatusDot.classList.add("dot-warn");
     extStatusText.textContent = t(lang, "extStatusNeedsRelogin");
     installExtBtn.hidden = true;
     uninstallExtBtn.hidden = false;
-    extNoticeEl.textContent = t(lang, "extReloginHint");
+    extNoticeEl.textContent = t(lang, "extUpdatedReloginHint");
+    extNoticeEl.className = "status-notice";
+    extNoticeEl.hidden = false;
+  } else if (extState === "installed_needs_relogin") {
+    extStatusDot.classList.add("dot-warn");
+    extStatusText.textContent = t(lang, "extStatusNeedsRelogin");
+    installExtBtn.hidden = !backdrop.gnome_extension_update_available;
+    uninstallExtBtn.hidden = false;
+    extNoticeEl.textContent = backdrop.gnome_extension_update_available
+      ? t(lang, "extUpdateHint")
+      : t(lang, "extReloginHint");
     extNoticeEl.className = "status-notice";
     extNoticeEl.hidden = false;
   } else if (extState === "installed_disabled") {
@@ -242,7 +266,9 @@ function renderGnomeSection(snapshot: StateSnapshot, lang: EffectiveLanguage): v
     extStatusText.textContent = t(lang, "extStatusDisabled");
     installExtBtn.hidden = false;
     uninstallExtBtn.hidden = false;
-    extNoticeEl.textContent = t(lang, "extDisabledHint");
+    extNoticeEl.textContent = backdrop.gnome_extension_update_available
+      ? t(lang, "extUpdateHint")
+      : t(lang, "extDisabledHint");
     extNoticeEl.className = "status-notice";
     extNoticeEl.hidden = false;
   } else {
@@ -474,7 +500,8 @@ function bindEvents(): void {
     command: "install_gnome_extension" | "uninstall_gnome_extension",
   ) => {
     button.addEventListener("click", async () => {
-      button.disabled = true;
+      installExtBtn.disabled = true;
+      uninstallExtBtn.disabled = true;
       try {
         const snapshot = await invoke<StateSnapshot>(command);
         renderState(snapshot);
@@ -484,7 +511,8 @@ function bindEvents(): void {
         extNoticeEl.hidden = false;
         fitWindowHeight();
       } finally {
-        button.disabled = false;
+        installExtBtn.disabled = false;
+        uninstallExtBtn.disabled = false;
       }
     });
   };

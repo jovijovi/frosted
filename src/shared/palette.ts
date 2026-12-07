@@ -182,7 +182,8 @@ export function isCompositorBlurActive(
   return (
     backdrop.supports_gnome_extension &&
     settings.linux_blur_mode === "gnome_extension" &&
-    backdrop.gnome_extension_state === "active"
+    (backdrop.gnome_extension_state === "active" ||
+      backdrop.gnome_extension_state === "active_needs_relogin")
   );
 }
 

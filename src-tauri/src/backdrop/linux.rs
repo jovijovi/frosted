@@ -1,5 +1,7 @@
 #[cfg(target_os = "linux")]
-use crate::backdrop::gnome_ext::{apply_gnome_extension_blur, probe_extension_state};
+use crate::backdrop::gnome_ext::{
+    apply_gnome_extension_blur, probe_extension, GnomeExtensionProbe,
+};
 #[cfg(target_os = "linux")]
 use crate::backdrop::policy::{
     blur_strength_to_gnome_radius, select_linux_strategy, should_prefer_xwayland,
@@ -23,6 +25,7 @@ use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as XProtoExt, PropMode};
 pub struct LinuxProbeResult {
     pub strategy: LinuxBackdropStrategy,
     pub gnome_extension_state: GnomeExtensionState,
+    pub gnome_extension_update_available: bool,
 }
 
 #[cfg(target_os = "linux")]
@@ -113,15 +116,19 @@ pub fn prepare_display_backend() -> LinuxProbeResult {
         }
     }
 
-    let gnome_extension_state = if strategy == LinuxBackdropStrategy::GnomeShellHost {
-        probe_extension_state()
+    let ext_probe = if strategy == LinuxBackdropStrategy::GnomeShellHost {
+        probe_extension()
     } else {
-        GnomeExtensionState::NotInstalled
+        GnomeExtensionProbe {
+            state: GnomeExtensionState::NotInstalled,
+            update_available: false,
+        }
     };
 
     LinuxProbeResult {
         strategy,
-        gnome_extension_state,
+        gnome_extension_state: ext_probe.state,
+        gnome_extension_update_available: ext_probe.update_available,
     }
 }
 

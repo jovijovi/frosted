@@ -19,11 +19,17 @@ export const MESSAGES = {
     modeGnomeExtension: "GNOME 扩展",
     extStatusStandalone: "表面磨砂",
     extStatusActive: "60fps 已启用",
+    extStatusUpdateReady: "有更新可用",
     extStatusNeedsRelogin: "需注销重登",
     extStatusDisabled: "未启用",
     extStatusNotInstalled: "未安装",
     extInstallBtn: "安装并启用 GNOME 模糊扩展",
+    extUpdateBtn: "更新 GNOME 模糊扩展",
     extUninstallBtn: "卸载扩展",
+    extUpdateHint:
+      "检测到新版 GNOME 模糊扩展（修复遮挡窗体局部重绘残影边框），点击上方按钮更新后注销重登即可生效。",
+    extUpdatedReloginHint:
+      "扩展已更新至最新版本，当前仍以旧版运行；请注销并重新登录 GNOME 以激活新版残影修复。",
     extNotInstalledHint:
       "尚未安装 GNOME 扩展，当前仅显示表面磨砂纹理；点击上方按钮安装（Wayland 首次安装后需注销重登一次即可开启 60fps 真实背景模糊）。",
     extDisabledHint: "扩展已安装但尚未启用，点击上方按钮即可启用 60fps 实时背景模糊。",
@@ -51,11 +57,17 @@ export const MESSAGES = {
     modeGnomeExtension: "GNOME Ext",
     extStatusStandalone: "Surface frost",
     extStatusActive: "60fps active",
+    extStatusUpdateReady: "Update available",
     extStatusNeedsRelogin: "Relogin needed",
     extStatusDisabled: "Disabled",
     extStatusNotInstalled: "Not installed",
     extInstallBtn: "Install & Enable GNOME Extension",
+    extUpdateBtn: "Update GNOME Extension",
     extUninstallBtn: "Uninstall Extension",
+    extUpdateHint:
+      "An updated GNOME blur extension is bundled (fixes occluded-window redraw border artifacts). Click above to update, then log out and back in.",
+    extUpdatedReloginHint:
+      "Extension updated on disk (previous version still active in memory). Log out and back in to GNOME to activate the fix.",
     extNotInstalledHint:
       "GNOME extension is not installed yet (showing surface frost only). Click above to install; on Wayland, log out and back in once to enable 60fps background blur.",
     extDisabledHint: "Extension is installed but disabled. Click above to enable 60fps blur.",
