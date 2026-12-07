@@ -3,6 +3,9 @@ pub mod config;
 pub mod control;
 pub mod tray;
 
+/// Full four-part release version (`x.y.z.build`) injected from root `VERSION` by `build.rs`.
+pub const FULL_VERSION: &str = env!("FROSTED_FULL_VERSION");
+
 use crate::backdrop::{
     apply_backdrop, on_window_hidden,
     policy::{clamp_rect_in_monitor, compute_settings_window_position, MonitorRect, WindowRect},
@@ -774,4 +777,28 @@ pub fn run(mut backdrop_ctx: PlatformBackdropContext, start_hidden: bool) {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Frosted application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FULL_VERSION;
+
+    #[test]
+    fn full_version_is_four_part_within_msi_bounds_and_matches_cargo_semver() {
+        let parts: Vec<&str> = FULL_VERSION.split('.').collect();
+        assert_eq!(parts.len(), 4);
+        for part in &parts {
+            assert!(!part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
+            assert!(part.len() == 1 || !part.starts_with('0'));
+        }
+        let major: u32 = parts[0].parse().expect("major");
+        let minor: u32 = parts[1].parse().expect("minor");
+        let patch: u32 = parts[2].parse().expect("patch");
+        let build: u32 = parts[3].parse().expect("build");
+        assert!(major <= 255 && minor <= 255 && patch <= 65535 && build <= 65535);
+        assert_eq!(
+            format!("{major}.{minor}.{patch}"),
+            env!("CARGO_PKG_VERSION")
+        );
+    }
 }

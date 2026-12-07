@@ -656,7 +656,7 @@ fn handle_jsonrpc_message(backend: &dyn ControlBackend, raw_line: &str) -> Optio
                     },
                     "serverInfo": {
                         "name": "frosted",
-                        "version": env!("CARGO_PKG_VERSION")
+                        "version": crate::FULL_VERSION
                     }
                 }),
             ))

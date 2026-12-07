@@ -298,6 +298,25 @@ pnpm tauri build --bundles nsis,msi
 
 项目已在 [`.github/workflows/build.yml`](./.github/workflows/build.yml) 中配置全平台自动化检查与构建流程，覆盖 **Linux AppImage**、**macOS Universal `.dmg`** 与 **Windows `.exe` / `.msi`**。
 
+### 版本号管理与发版流程（`x.y.z.build`）
+
+Frosted 采用四段版本号（`主版本.次版本.修订号.构建号`），以根目录 [`VERSION`](./VERSION) 为单一真相源。`scripts/version.py` 会自动将 3 段 SemVer（`x.y.z`）同步到 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 与 `src-tauri/tauri.conf.json`，同时把 `build` 写入 macOS `bundleVersion`、把完整四段 `x.y.z.build` 写入 Windows MSI `wix.version`；编译期则由 `src-tauri/build.rs` 注入 `FROSTED_FULL_VERSION`，使 `frosted --version` 与 `frosted mcp` 对外展示完整四段号。
+
+```bash
+# 按需升级 build / patch / minor / major（build 全局递增 +1，支持 --build N 覆盖）
+pnpm version:bump build      # 例如 0.1.0.0 -> 0.1.0.1
+pnpm version:bump patch      # 例如 0.1.0.1 -> 0.1.1.2
+pnpm version:bump minor      # 例如 0.1.1.2 -> 0.2.0.3
+
+# 从 VERSION 重新同步全部清单，或校验一致性
+pnpm version:sync
+pnpm version:check
+
+# 升版 PR 合入 main 后，创建并推送 vX.Y.Z.BUILD 标签
+# 自动触发三平台构建、按四段号规范重命名安装包并创建 Draft GitHub Release
+pnpm release:tag --push
+```
+
 ## 目录结构
 
 ```text
@@ -314,6 +333,8 @@ frosted/
 │   │   ├── config.rs           # AppSettings、FrostTexture 预设与原子持久化存储
 │   │   └── tray.rs             # 中英双语系统托盘菜单与子菜单
 │   └── gnome-extension/        # 内置 GNOME 45–50 伴生扩展源码（v2）
+├── scripts/                    # 四段版本号同步/升版脚本（`version.py`）与单元测试
+├── VERSION                     # `x.y.z.build` 版本号单一真相源
 └── docs/
     ├── assets/                 # 文档视觉预览资源
     └── decisions/              # 架构决策记录（ADR）
