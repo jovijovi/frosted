@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Cross-platform frameless desktop frosted-glass overlay app",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

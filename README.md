@@ -1,65 +1,239 @@
-# Frosted
+<div align="center">
 
-A lightweight, cross-platform frameless frosted-glass desktop overlay built with **Tauri v2**, designed to blur and obscure any region of your desktop—or your entire screen—for privacy and focus.
+<img src="src-tauri/icons/128x128@2x.png" width="88" height="88" alt="Frosted app icon" />
 
-一款轻量、跨平台的无边框桌面磨砂玻璃遮挡工具（基于 **Tauri v2**），可任意摆放在桌面局部或全屏覆盖，模糊遮挡底层桌面内容。
+<h1>Frosted</h1>
+
+<p>
+  <strong>A lightweight, frameless frosted-glass desktop overlay with real-time native blur and 12 architectural glass textures.</strong>
+</p>
+
+<p>
+  <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Tauri v2" /></a>
+  <img src="https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=1E293B" alt="Rust 2021" />
+  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Platform-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-475569?style=flat-square" alt="Platforms: Linux, macOS, Windows" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-10B981?style=flat-square" alt="MIT License" /></a>
+</p>
+
+<p>
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+<p>
+  <a href="#features">Features</a> ·
+  <a href="#glass-textures">Textures</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#usage--controls">Usage</a> ·
+  <a href="#development--building">Development</a> ·
+  <a href="#license">License</a>
+</p>
+
+</div>
+
+<p align="center">
+  <img src="docs/assets/glass-textures-showcase.webp" alt="Frosted 12 architectural and privacy glass textures showcase" width="100%" />
+  <br />
+  <sub>All 12 built-in architectural &amp; privacy glass textures — pure CSS &amp; inline SVG optical surface calibrated for light and dark tints.</sub>
+</p>
+
+---
+
+## Why Frosted?
+
+Whether you are screen-sharing, recording a demo, working in an open office, or simply blocking out visual clutter to stay focused, **Frosted** places a clean, resizable pane of frosted glass over any region of your desktop—or across your entire screen.
+
+Built with **Tauri v2** (Rust + TypeScript + vanilla CSS), Frosted avoids heavyweight runtimes and brittle screenshot hacks, combining native OS behind-window GPU blur with a multi-layer foreground optical surface engine.
 
 ## Features
 
-- **Frameless & Resizable**: Borderless frosted glass pane with drag-anywhere movement, 8-directional edge/corner resizing, a hard `128×128` minimum size, and fullscreen mode (`Esc` exits fullscreen, `F11` toggles fullscreen). The frosted surface stays clean with no in-window right-click popup.
-- **System Tray Control Hub & Floating Settings Window**: All controls live cleanly under the system tray icon (quick submenus for **Frost Texture**, **Frost Palette**, **Always on Top**, **Fullscreen**, **Reset Appearance**, plus **Open Settings…** for a draggable, stay-open floating inspector):
-  - **Frost Intensity** (`0–100%` — scales OS/GNOME blur radius and surface frost diffusion/texture depth)
-  - **Opacity** (`5–100%`)
-  - **12 Built-in Glass Textures** with live specimen previews: *Fine Sandblast (细砂磨砂)*, *Coarse Frost (粗砂冰雾)*, *Reeded Glass (长虹竖纹)*, *Privacy Grid (方格压花)*, *Diagonal Satin (斜纹压花)*, *Smooth Mist (纯净雾面)*, *Cathedral (大教堂玻璃)*, *Rain Glass (雨滴玻璃)*, *Begonia Press (海棠压花)*, *Diamond Prism (钻石棱镜)*, *Ice Crackle (冰裂纹玻璃)*, and *Water Ripple (水波纹玻璃)*
-  - **Frost Palette** (6 curated tints + inline custom Hue / Saturation / Lightness / HEX picker)
-  - **Always on Top** & **Fullscreen** toggles
-  - **Bilingual UI** (Simplified Chinese / English, follows system locale by default)
-- **Persistence**: Automatically saves and restores window position, size, texture, and appearance across restarts.
-- **Zero-Flash Cross-Platform Native Backdrop Blur**:
-  - **macOS**: Continuous native CoreGraphics behind-window Gaussian blur (`CGSSetWindowBackgroundBlurRadius`, 0–64 px) with `NSVisualEffectView` fallback.
-  - **Windows**: Native DWM Blur / Acrylic with dynamic tint composition.
-  - **Linux (AppImage)**:
-    - **Native Wayland**: Direct client bindings for `ext-background-effect-v1` (GNOME 51+, KWin 6.5+, Niri, COSMIC) and `org_kde_kwin_blur_manager` (KDE Plasma 5/6).
-    - **Native X11**: Automatic `_NET_WM_CM_S{n}` detection (`KWin`, `picom`, `compton`) applying `_KDE_NET_WM_BLUR_BEHIND_REGION`.
-    - **GNOME 45–50 (User-Selectable)**: Choose directly in the tray-launched settings window between **Standalone mode** (zero extensions, flash-free optical frost with built-in textures—also compatible with *Blur My Shell*) or **Frosted GNOME Extension** (built-in companion extension installed on demand to `~/.local/share/gnome-shell/extensions/frosted-blur@jovijovi/` for 60fps GPU `Shell.BlurEffect` with live D-Bus blur-radius control, uninstallable in one click).
+- **Frameless & Effortless Geometry** — Drag anywhere on the glass to reposition, resize smoothly from all 8 edges and corners (hard `128×128` minimum), or toggle borderless fullscreen (`F11` / `Esc`). No in-window right-click popup ever clutters the glass.
+- **Tray-First Control Hub & Stay-Open Inspector** — Switch textures, color tints, always-on-top, or fullscreen directly from the system tray icon, or open the draggable floating **Settings** window for live fine-tuning without focus-loss hiccups.
+- **12 Built-in Architectural Glass Textures** — Switch instantaneously between fine sandblasting, reeded glass, hammered cathedral relief, vintage begonia press, ice crackle, water ripples, and more—each with live specimen previews.
+- **Curated Palette & Custom Color** — 6 optical presets (*Ice White*, *Mist Grey*, *Deep Smoke*, *Warm Sand*, *Glacier Blue*, *Soft Mint*) plus an inline **HSL / HEX** picker with automatic light/dark luminance calibration.
+- **Zero-Flash Native Backdrop Blur** — True real-time behind-window blur on **macOS**, **Windows**, **Linux Wayland**, **Linux X11**, and **GNOME 45–50** (user-selectable Standalone mode or built-in opt-in GNOME Shell extension).
+- **Persistent & Bilingual** — Automatically persists window position, size, fullscreen state, texture, tint, opacity, and blur intensity via atomic file writes. Follows your system locale by default and switches cleanly between **English** and **Simplified Chinese** in Settings.
 
-## Development
+## Glass Textures
+
+Every texture is rendered in pure CSS and inline SVG with zero external image assets and responds smoothly across `0–100%` **Frost Intensity** on both light and dark tints.
+
+| Texture | Chinese Name | Optical Character |
+| :--- | :--- | :--- |
+| **Fine Sandblast** | 细砂磨砂 | Uniform silky acid-etched micro-grain for clean everyday privacy |
+| **Coarse Frost** | 粗砂冰雾 | Deep crystalline frosted speckle with crisp icy scattering |
+| **Reeded Glass** | 长虹竖纹 | Classic architectural vertical fluted ribs with directional sheen |
+| **Privacy Grid** | 方格压花 | Embossed square glass-block grid that breaks up fine text |
+| **Diagonal Satin** | 斜纹压花 | Cross-hatched 45° diamond weave with satin bevel highlights |
+| **Smooth Mist** | 纯净雾面 | Minimalist uniform Gaussian diffusion without surface pattern |
+| **Cathedral** | 大教堂玻璃 | Organic hammered relief via dual-angle SVG alpha specular lighting |
+| **Rain Glass** | 雨滴玻璃 | Vertical streaked raindrop rivulets with directional refraction |
+| **Begonia Press** | 海棠压花 | Heritage embossed floral-petal glass pattern (*海棠花玻璃*) |
+| **Diamond Prism** | 钻石棱镜 | Faceted triangular prism lattice catching crisp light reflections |
+| **Ice Crackle** | 冰裂纹玻璃 | Seamless periodic Voronoi glass-fracture facets |
+| **Water Ripple** | 水波纹玻璃 | Fluid periodic sinusoidal wave ridges across the pane |
+
+## How It Works
+
+Frosted achieves realistic frosted glass across different operating systems through a **Dual-Pass Optical Architecture**: an OS-native **behind-window compositor blur pass** paired with a **four-layer foreground optical surface pass** inside the transparent WebView.
+
+```mermaid
+flowchart TB
+    subgraph Control["Control & Persistence (Rust Core)"]
+        TRAY["System Tray & Floating Settings"] --> STATE["AppState & Atomic settings.json"]
+    end
+
+    subgraph Pass1["Pass 1 · Behind-Window OS Compositor Blur (GPU)"]
+        BG["Desktop & Underlying Windows"] --> DISPATCH{"OS & Session Dispatcher"}
+        DISPATCH --> MAC["macOS · CGSSetWindowBackgroundBlurRadius"]
+        DISPATCH --> WIN["Windows · DWM Blur / Acrylic"]
+        DISPATCH --> WL["Linux Wayland · ext-background-effect-v1 / KWin"]
+        DISPATCH --> X11["Linux X11 · _KDE_NET_WM_BLUR_BEHIND_REGION"]
+        DISPATCH --> GNOME["GNOME 45–50 · Standalone or Shell.BlurEffect v2"]
+    end
+
+    subgraph Pass2["Pass 2 · Foreground Optical Surface (WebView)"]
+        L1["1. #tint-layer · Base color & adaptive veil"] --> L2["2. #haze-layer · Ambient milky light scatter"]
+        L2 --> L3["3. #texture-layer · 12 CSS/SVG glass textures"]
+        L3 --> L4["4. #rim-layer · Dual-contrast optical hairline edge"]
+    end
+
+    STATE -->|"Native blur radius & tint"| DISPATCH
+    STATE -->|"frosted://settings-changed"| L1
+    MAC --> L1
+    WIN --> L1
+    WL --> L1
+    X11 --> L1
+    GNOME --> L1
+    L4 --> FINAL["Final Frameless Frosted Glass Overlay"]
+```
+
+### 1. Behind-Window Compositor Blur (Pass 1)
+
+Unlike tools that periodically capture screenshots behind the window—which cause jarring screen flashes, stale frames, and high CPU usage—Frosted delegates live background blurring directly to the host compositor:
+
+| Platform / Session | Compositor Mechanism | Intensity Mapping | Notes |
+| :--- | :--- | :--- | :--- |
+| **macOS 11+** | CoreGraphics `CGSSetWindowBackgroundBlurRadius` | `0–64 px` continuous radius | Falls back to `NSVisualEffectView` (`UnderWindowBackground`) if unavailable |
+| **Windows 10 / 11** | DWM `Effect::Blur` / `Effect::Acrylic` | `1–35%` Blur · `36–100%` Acrylic | Dynamically blends RGBA tint alpha into the DWM material |
+| **Linux · Modern Wayland** | `ext-background-effect-v1` (GNOME 51+, KWin 6.5+, Niri, COSMIC) & `org_kde_kwin_blur_manager` (KDE 5/6) | Compositor-native blur region | Bound directly onto GTK's `wl_surface` with per-surface proxy caching |
+| **Linux · X11** | `_KDE_NET_WM_BLUR_BEHIND_REGION` | Compositor-native blur region | Auto-detects `_NET_WM_CM_S{n}` compositors (`KWin`, `picom`, `compton`) |
+| **Linux · GNOME 45–50** | **Standalone Mode** (default) or **Companion Extension v2** (`Shell.BlurEffect`) | `0–120` GPU blur radius (via D-Bus) | User-selectable in Settings; zero extensions or background D-Bus worker overhead in Standalone mode |
+
+> [!TIP]
+> **Using GNOME 45–50?** Frosted defaults to **Standalone Mode** (zero extensions required, also compatible with *Blur My Shell*). Whenever you want 60fps real-time GPU behind-window blur, open **Settings** from the tray icon to install or uninstall the built-in companion extension (`frosted-blur@jovijovi` in `~/.local/share/gnome-shell/extensions/frosted-blur@jovijovi/`) in one click (on GNOME Wayland, log out and back in once so GNOME Shell loads the extension).
+
+### 2. Four-Layer Foreground Optical Surface (Pass 2)
+
+Real architectural glass does not merely apply a Gaussian blur—it tints, scatters ambient light, refracts through surface relief, and catches light along its bevelled edge. Inside the transparent frameless WebView, `computeGlassVisuals()` (`src/shared/palette.ts`) drives four stacked layers:
+
+1. **`#tint-layer`** — Applies the chosen glass color and translucency (`5–100%`). When GPU compositor blur is active, opacity maps 1:1 to your slider; in Standalone mode, **Frost Intensity** smoothly reinforces an adaptive privacy veil while never clamping high user opacities (`96–100%`) downward.
+2. **`#haze-layer`** — Renders multi-angle radial and diagonal milky light diffusion, automatically switched between `light` and `dark` optical calibrations using relative color luminance (`< 0.45`).
+3. **`#texture-layer`** — Overlays the selected architectural texture (pure CSS gradients & inline SVG `<feSpecularLighting>` / Voronoi / Bézier patterns), scaled continuously via an ease-out curve (`blurRatio ** 0.55`) so `0% → 1%` transitions smoothly with no sudden pop.
+4. **`#rim-layer`** — Draws an inset dual-contrast hairline rim (`1px` outer dark edge + `2px` inner bright specular highlight) so the frameless pane remains cleanly visible over both pure white and pure black desktops, and disappears automatically in fullscreen.
+
+### 3. Technical Deep Dives
+
+<details>
+<summary><strong>How GNOME Extension v2 eliminates partial-damage "ghost borders"</strong></summary>
+
+<br />
+
+On GNOME 45–50, `Shell.BlurEffect(BACKGROUND)` blurs the framebuffer behind the Frosted window (`clutter_blit_node_new`) clipped to the current frame's incremental damage rectangle. Whenever a window underneath partially repaints (a blinking cursor, hover outline, or video tile), Mutter blurs only that small clip while sampling stale pixels just outside it—producing faint, persistent ghost outlines of occluded windows that ironically vanish in full-frame screenshots.
+
+Frosted's built-in **v2** extension (`src-tauri/gnome-extension/extension.js`) solves this at the compositor level:
+- While blur is enabled (`radius > 0`) for an active Frosted window, it listens for window actor activity (`damaged`, geometry, and visibility) plus `global.display` focus and stacking-order changes, filtering repaints to actors whose bounds overlap Frosted's frame rectangle padded by the blur radius.
+- On matching updates, it synchronously calls `effect.queue_repaint()` (coalesced once per compositor frame via `stage::after-update`), prompting Mutter to expand the redraw clip to the full Frosted backdrop before blurring.
+- When blur is disabled, **Standalone Mode** is active, or the Frosted window actor is closed/destroyed, all active watchers are completely detached for zero idle overhead.
+
+</details>
+
+<details>
+<summary><strong>Why Frosted automatically chooses Wayland vs. XWayland on Linux</strong></summary>
+
+<br />
+
+At startup (`prepare_display_backend` in `src-tauri/src/backdrop/linux.rs`, probing via `wayland.rs` and deciding via `policy.rs`), Frosted inspects the active Wayland globals before initializing GTK:
+- If `GDK_BACKEND` is explicitly set by the user, Frosted honors it.
+- If the Wayland compositor advertises `ext-background-effect-v1` or `org_kde_kwin_blur_manager`, Frosted runs on **native Wayland** so it can bind the blur protocol directly to GTK's `wl_surface`.
+- Otherwise (such as GNOME 45–50, where Mutter does not yet expose `ext-background-effect-v1`), Frosted prefers **XWayland** (`GDK_BACKEND=x11`) when `DISPLAY` is available—enabling deterministic restoration of saved `(x, y)` window coordinates and accurate side-docked placement of the floating Settings inspector.
+
+</details>
+
+<details>
+<summary><strong>Why all controls live in the System Tray instead of an in-window right-click menu</strong></summary>
+
+<br />
+
+Transient right-click popovers spawned from frameless transparent windows suffer from focus-stealing and premature auto-hide races under Wayland / XWayland window managers. Moving every quick control into the native system tray—and turning **Settings** into an independent, draggable, stay-open inspector window (`skipTaskbar: false` while visible, closed explicitly via `×` or `Esc`)—guarantees rock-solid keyboard and pointer focus even while repositioning or resizing the frosted overlay.
+
+</details>
+
+## Usage & Controls
+
+| Action | Control |
+| :--- | :--- |
+| **Move frosted pane** | Left-click and drag anywhere inside the glass surface |
+| **Resize frosted pane** | Drag any of the 8 edges or corners (minimum `128×128`) |
+| **Toggle fullscreen** | Press `F11` (or click **Fullscreen** in the tray menu) |
+| **Exit fullscreen** | Press `Esc` |
+| **Quick switch texture / tint** | Open the **System Tray** icon → **Frost Texture ▸** or **Frost Palette ▸** |
+| **Fine-tune appearance** | Open the **System Tray** icon → **Open Settings…** |
+| **Reset look (keep window bounds)** | **System Tray** → **Reset Appearance** |
+
+### Configuration Persistence
+
+Settings are saved automatically via atomic writes (`tmp` → `rename`); valid external edits are loaded and sanitized, while corrupt or invalid JSON recovers gracefully to defaults:
+
+| OS | Settings Path |
+| :--- | :--- |
+| **Linux** | `~/.config/io.github.jovijovi.frosted/settings.json` |
+| **macOS** | `~/Library/Application Support/io.github.jovijovi.frosted/settings.json` |
+| **Windows** | `%APPDATA%\io.github.jovijovi.frosted\settings.json` |
+
+## Development & Building
 
 ### Prerequisites
 
-- **Node.js** 20+ & **pnpm**
-- **Rust** toolchain (`cargo`, `rustc`)
-- **Linux (Ubuntu / Debian)** build dependencies:
-  ```bash
-  sudo apt update && sudo apt install -y \
-    libwebkit2gtk-4.1-dev \
-    libgtk-3-dev \
-    libayatana-appindicator3-dev \
-    librsvg2-dev \
-    libxdo-dev \
-    libssl-dev \
-    patchelf \
-    build-essential
-  ```
+- **Node.js** 20+ (CI uses Node 22) and **pnpm** 10+
+- **Rust** stable toolchain (`cargo`, `rustc`)
 
-### Run & Test
+<details>
+<summary><strong>Linux (Ubuntu / Debian) system dependencies</strong></summary>
 
 ```bash
+sudo apt update && sudo apt install -y \
+  libwebkit2gtk-4.1-dev \
+  libgtk-3-dev \
+  libayatana-appindicator3-dev \
+  librsvg2-dev \
+  libxdo-dev \
+  libssl-dev \
+  patchelf \
+  build-essential
+```
+
+</details>
+
+### Run & Test Locally
+
+```bash
+# Install frontend dependencies
 pnpm install
 
-# Frontend typecheck, unit tests, and bundle
+# Frontend typecheck, unit tests, and production bundle
 pnpm typecheck
 pnpm test
 pnpm build
 
-# Rust unit tests
-cd src-tauri && cargo test
+# Rust backend unit tests
+cargo test --manifest-path src-tauri/Cargo.toml
 
-# Launch desktop app in dev mode
+# Launch Frosted in live dev mode
 pnpm tauri dev
 ```
 
-### Build Packages
+### Package Installers
 
 ```bash
 # Linux AppImage
@@ -68,12 +242,38 @@ pnpm tauri build --bundles appimage
 # macOS (.dmg)
 pnpm tauri build --bundles dmg
 
-# Windows (.msi / .exe)
+# Windows (.exe NSIS & .msi)
 pnpm tauri build --bundles nsis,msi
 ```
 
-Automated builds for Linux AppImage, macOS Universal `.dmg`, and Windows installers are configured in [`.github/workflows/build.yml`](.github/workflows/build.yml).
+Automated CI verification and cross-platform packaging (**Linux AppImage**, **macOS Universal `.dmg`**, and **Windows `.exe` / `.msi`**) are configured in [`.github/workflows/build.yml`](./.github/workflows/build.yml).
+
+## Project Structure
+
+```text
+frosted/
+├── src/                        # Frontend TypeScript & optical CSS/SVG engine
+│   ├── main.ts                 # Frameless glass overlay window controller
+│   ├── settings.ts             # Stay-open floating Settings inspector
+│   ├── shared/                 # Palette math, glass visual model, bilingual i18n
+│   └── styles/                 # Multi-layer glass chrome & 12 architectural textures
+├── src-tauri/
+│   ├── src/
+│   │   ├── backdrop/           # macOS, Windows, Wayland, X11 & GNOME blur dispatchers
+│   │   ├── config.rs           # AppSettings, FrostTexture presets & atomic store
+│   │   └── tray.rs             # Bilingual system tray menu & submenus
+│   └── gnome-extension/        # Embedded GNOME 45–50 companion extension (v2)
+└── docs/
+    ├── assets/                 # Visual showcase assets
+    └── decisions/              # Architecture Decision Record (ADR)
+```
 
 ## Architecture Decision Record
 
-See [docs/decisions/2026-12-04-frosted-architecture.md](docs/decisions/2026-12-04-frosted-architecture.md).
+For full design context and trade-offs across platforms, see [docs/decisions/2026-12-04-frosted-architecture.md](./docs/decisions/2026-12-04-frosted-architecture.md).
+
+## License
+
+Copyright © 2026 [jovijovi](https://github.com/jovijovi).
+
+Licensed under the **MIT License** — see [LICENSE](./LICENSE) for details.
