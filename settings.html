@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Frosted Settings</title>
+    <link rel="stylesheet" href="/src/styles/settings.css" />
+  </head>
+  <body>
+    <section id="settings-panel" class="panel" role="dialog" aria-label="Frosted Settings">
+      <header class="panel-header">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-title">Frosted</span>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="zh">中</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </header>
+
+      <div class="section">
+        <div class="control-row">
+          <label for="blur-range" class="control-label" data-i18n="blurStrength">Blur Intensity</label>
+          <output id="blur-value" class="control-value" for="blur-range">65%</output>
+        </div>
+        <input
+          id="blur-range"
+          class="slider"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="65"
+        />
+
+        <div class="control-row control-row-spaced">
+          <label for="opacity-range" class="control-label" data-i18n="opacity">Opacity</label>
+          <output id="opacity-value" class="control-value" for="opacity-range">52%</output>
+        </div>
+        <input
+          id="opacity-range"
+          class="slider"
+          type="range"
+          min="5"
+          max="100"
+          step="1"
+          value="52"
+        />
+      </div>
+
+      <div class="section">
+        <div class="control-row">
+          <span class="control-label" data-i18n="palette">Frost Palette</span>
+          <span id="tint-hex-readout" class="control-value">#F8FAFC</span>
+        </div>
+        <div class="palette-row">
+          <div id="palette-swatches" class="swatch-list" role="radiogroup" aria-label="Preset frost colors"></div>
+          <button
+            id="custom-color-toggle"
+            type="button"
+            class="custom-color-btn"
+            aria-expanded="false"
+            aria-controls="custom-color-drawer"
+            title="Custom Color"
+          >
+            <span id="custom-color-preview" class="custom-color-ring" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div id="custom-color-drawer" class="custom-drawer" hidden>
+          <div class="custom-drawer-row">
+            <label for="hue-range" class="mini-label" data-i18n="hue">Hue</label>
+            <input id="hue-range" class="slider slider-hue" type="range" min="0" max="359" step="1" value="210" />
+          </div>
+          <div class="custom-drawer-row">
+            <label for="saturation-range" class="mini-label" data-i18n="saturation">Saturation</label>
+            <input id="saturation-range" class="slider" type="range" min="0" max="100" step="1" value="40" />
+          </div>
+          <div class="custom-drawer-row">
+            <label for="lightness-range" class="mini-label" data-i18n="lightness">Lightness</label>
+            <input id="lightness-range" class="slider" type="range" min="8" max="98" step="1" value="92" />
+          </div>
+          <div class="custom-drawer-row">
+            <label for="hex-input" class="mini-label">HEX</label>
+            <input
+              id="hex-input"
+              class="hex-input"
+              type="text"
+              maxlength="7"
+              spellcheck="false"
+              autocomplete="off"
+              value="#F8FAFC"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="section toggles-grid">
+        <button id="toggle-ontop" type="button" class="toggle-pill" aria-pressed="true">
+          <svg class="pill-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.5 2.5h5l-.6 4 2.1 2v1H8.75V14h-1.5V9.5H4v-1l2.1-2-.6-4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+          </svg>
+          <span data-i18n="alwaysOnTop">Always on Top</span>
+        </button>
+
+        <button id="toggle-fullscreen" type="button" class="toggle-pill" aria-pressed="false">
+          <svg class="pill-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span id="fullscreen-label" data-i18n="fullscreen">Fullscreen</span>
+        </button>
+      </div>
+
+      <div id="linux-fallback-section" class="section fallback-section" hidden>
+        <div class="fallback-header">
+          <span id="backend-status" class="status-text">Capture Fallback</span>
+        </div>
+        <div class="mode-segmented" role="radiogroup" aria-label="Linux blur mode">
+          <button type="button" class="mode-btn" role="radio" data-mode="auto_capture" data-i18n="modeAutoCapture">Auto</button>
+          <button type="button" class="mode-btn" role="radio" data-mode="manual_capture" data-i18n="modeManualCapture">Manual</button>
+          <button type="button" class="mode-btn" role="radio" data-mode="frost_only" data-i18n="modeFrostOnly">Frost Only</button>
+        </div>
+        <button id="refresh-backdrop" type="button" class="secondary-btn">
+          <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13 8a5 5 0 1 1-1.35-3.42M13 2.75v2.75h-2.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span data-i18n="refreshBackdrop">Refresh Backdrop</span>
+        </button>
+        <p id="capture-notice" class="capture-notice" hidden></p>
+      </div>
+
+      <footer class="panel-footer">
+        <button id="btn-reset" type="button" class="footer-btn" data-i18n="reset">Reset</button>
+        <button id="btn-quit" type="button" class="footer-btn footer-btn-danger" data-i18n="quit">Quit</button>
+      </footer>
+    </section>
+    <script type="module" src="/src/settings.ts"></script>
+  </body>
+</html>
