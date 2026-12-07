@@ -1,5 +1,6 @@
 pub mod backdrop;
 pub mod config;
+pub mod control;
 pub mod tray;
 
 use crate::backdrop::{
@@ -17,6 +18,8 @@ use crate::config::{
 };
 #[cfg(target_os = "linux")]
 use crate::config::LinuxBlurMode;
+use crate::control::runtime::dispatch_control_request;
+use crate::control::transport::{ControlEndpoint, ControlServer, ControlServerGuard};
 use crate::tray::{setup_tray, TrayAction, TrayState};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -38,6 +41,8 @@ pub struct StateSnapshot {
     pub backdrop: BackdropInfo,
     pub effective_language: ResolvedLanguage,
 }
+
+struct ControlServerState(Mutex<Option<ControlServerGuard>>);
 
 struct Debouncer {
     tx: mpsc::Sender<()>,
@@ -79,7 +84,7 @@ pub struct AppState {
 }
 
 impl AppState {
-    fn snapshot(&self) -> StateSnapshot {
+    pub(crate) fn snapshot(&self) -> StateSnapshot {
         let settings = self.settings.lock().expect("settings lock").clone();
         let backdrop = self
             .backdrop_ctx
@@ -95,11 +100,32 @@ impl AppState {
         }
     }
 
-    fn backdrop_context(&self) -> PlatformBackdropContext {
+    pub(crate) fn settings_clone(&self) -> AppSettings {
+        self.settings.lock().expect("settings lock").clone()
+    }
+
+    pub(crate) fn update_bounds(
+        &self,
+        logical_width: u32,
+        logical_height: u32,
+        physical_pos: Option<(i32, i32)>,
+    ) -> AppSettings {
+        let mut guard = self.settings.lock().expect("settings lock");
+        guard.bounds.fullscreen = false;
+        guard.bounds.width = logical_width;
+        guard.bounds.height = logical_height;
+        if let Some((x, y)) = physical_pos {
+            guard.bounds.x = Some(x);
+            guard.bounds.y = Some(y);
+        }
+        guard.clone()
+    }
+
+    pub(crate) fn backdrop_context(&self) -> PlatformBackdropContext {
         self.backdrop_ctx.lock().expect("backdrop ctx lock").clone()
     }
 
-    fn save_now(&self) {
+    pub(crate) fn save_now(&self) {
         let settings = self.settings.lock().expect("settings lock").clone();
         let _ = SettingsStore::save(&self.config_path, &settings);
     }
@@ -121,7 +147,7 @@ pub(crate) fn reapply_main_backdrop(app: &AppHandle, main: &WebviewWindow) {
     }
 }
 
-fn emit_state(app: &AppHandle, state: &AppState) {
+pub(crate) fn emit_state(app: &AppHandle, state: &AppState) {
     let snapshot = state.snapshot();
     if let Some(tray_state) = app.try_state::<TrayState>() {
         if let Ok(guard) = tray_state.0.lock() {
@@ -133,7 +159,7 @@ fn emit_state(app: &AppHandle, state: &AppState) {
     let _ = app.emit(EVENT_SETTINGS_CHANGED, &snapshot);
 }
 
-fn apply_settings_to_main_window(
+pub(crate) fn apply_settings_to_main_window(
     window: &WebviewWindow,
     settings: &AppSettings,
     ctx: &PlatformBackdropContext,
@@ -153,7 +179,7 @@ fn apply_settings_to_main_window(
     let _ = apply_backdrop(window, settings, ctx);
 }
 
-fn monitor_rect_from_tauri(monitor: &tauri::Monitor) -> MonitorRect {
+pub(crate) fn monitor_rect_from_tauri(monitor: &tauri::Monitor) -> MonitorRect {
     let pos = monitor.position();
     let size = monitor.size();
     MonitorRect {
@@ -317,7 +343,7 @@ fn finalize_gnome_extension_change(
     state.snapshot()
 }
 
-fn apply_settings_patch(app: &AppHandle, state: &AppState, patch: SettingsPatch) -> StateSnapshot {
+pub(crate) fn apply_settings_patch(app: &AppHandle, state: &AppState, patch: SettingsPatch) -> StateSnapshot {
     if patch.linux_blur_mode.is_some() {
         refresh_gnome_ext_state(state);
     }
@@ -339,7 +365,7 @@ fn apply_settings_patch(app: &AppHandle, state: &AppState, patch: SettingsPatch)
     state.snapshot()
 }
 
-fn reset_settings_impl(app: &AppHandle, state: &AppState) -> StateSnapshot {
+pub(crate) fn reset_settings_impl(app: &AppHandle, state: &AppState) -> StateSnapshot {
     let next_settings = {
         let mut guard = state.settings.lock().expect("settings lock");
         *guard = guard.reset_appearance_keeping_bounds();
@@ -480,10 +506,36 @@ async fn uninstall_gnome_extension(
     }
 }
 
+pub(crate) fn shutdown_and_exit(app: &AppHandle, state: &AppState) {
+    state.save_now();
+    if let Some(ctl_state) = app.try_state::<ControlServerState>() {
+        if let Ok(mut guard) = ctl_state.0.lock() {
+            let _ = guard.take();
+        }
+    }
+    app.exit(0);
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle, state: State<'_, AppState>) {
-    state.save_now();
-    app.exit(0);
+    shutdown_and_exit(&app, &state);
+}
+
+pub(crate) fn set_main_visibility(app: &AppHandle, visible: bool) {
+    if let Some(main) = app.get_webview_window("main") {
+        if visible {
+            let _ = main.show();
+            let _ = main.unminimize();
+            let _ = main.set_focus();
+            reapply_main_backdrop(app, &main);
+        } else {
+            on_window_hidden(&main);
+            let _ = main.hide();
+            if let Some(settings_win) = app.get_webview_window("settings") {
+                let _ = settings_win.hide();
+            }
+        }
+    }
 }
 
 fn handle_tray_action(app: &AppHandle, action: TrayAction) {
@@ -491,18 +543,7 @@ fn handle_tray_action(app: &AppHandle, action: TrayAction) {
         TrayAction::ToggleVisible => {
             if let Some(main) = app.get_webview_window("main") {
                 let visible = main.is_visible().unwrap_or(true);
-                if visible {
-                    on_window_hidden(&main);
-                    let _ = main.hide();
-                    if let Some(settings_win) = app.get_webview_window("settings") {
-                        let _ = settings_win.hide();
-                    }
-                } else {
-                    let _ = main.show();
-                    let _ = main.unminimize();
-                    let _ = main.set_focus();
-                    reapply_main_backdrop(app, &main);
-                }
+                set_main_visibility(app, !visible);
             }
         }
         TrayAction::OpenSettings => {
@@ -559,13 +600,12 @@ fn handle_tray_action(app: &AppHandle, action: TrayAction) {
         }
         TrayAction::Quit => {
             let state = app.state::<AppState>();
-            state.save_now();
-            app.exit(0);
+            shutdown_and_exit(app, &state);
         }
     }
 }
 
-pub fn run(mut backdrop_ctx: PlatformBackdropContext) {
+pub fn run(mut backdrop_ctx: PlatformBackdropContext, start_hidden: bool) {
     tauri::Builder::default()
         .setup(move |app| {
             let config_dir = app
@@ -635,11 +675,13 @@ pub fn run(mut backdrop_ctx: PlatformBackdropContext) {
                 // Show first so macOS NSWindow.windowNumber, Wayland wl_surface, and X11 XID
                 // are realized before applying native compositor blur effects.
                 let _ = main_win.set_always_on_top(initial_settings.always_on_top);
-                if initial_settings.bounds.fullscreen {
-                    let _ = main_win.set_fullscreen(true);
+                if !start_hidden {
+                    if initial_settings.bounds.fullscreen {
+                        let _ = main_win.set_fullscreen(true);
+                    }
+                    let _ = main_win.show();
+                    let _ = apply_backdrop(&main_win, &initial_settings, &backdrop_ctx);
                 }
-                let _ = main_win.show();
-                let _ = apply_backdrop(&main_win, &initial_settings, &backdrop_ctx);
 
                 let main_handle = app.handle().clone();
                 let main_win_clone = main_win.clone();
@@ -688,8 +730,7 @@ pub fn run(mut backdrop_ctx: PlatformBackdropContext) {
                     }
                     WindowEvent::CloseRequested { .. } => {
                         let state = main_handle.state::<AppState>();
-                        state.save_now();
-                        main_handle.exit(0);
+                        shutdown_and_exit(&main_handle, &state);
                     }
                     _ => {}
                 });
@@ -704,6 +745,19 @@ pub fn run(mut backdrop_ctx: PlatformBackdropContext) {
                     }
                 });
             }
+
+            let ctl_handle = app.handle().clone();
+            let ctl_guard =
+                match ControlServer::start(ControlEndpoint::resolve(), move |req| {
+                    dispatch_control_request(&ctl_handle, req)
+                }) {
+                    Ok(guard) => Some(guard),
+                    Err(err) => {
+                        eprintln!("frosted: local control server disabled ({err})");
+                        None
+                    }
+                };
+            app.manage(ControlServerState(Mutex::new(ctl_guard)));
 
             Ok(())
         })

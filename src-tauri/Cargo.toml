@@ -29,5 +29,8 @@ wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 raw-window-handle = "0.6"
 tokio = { version = "1", features = ["rt", "time"] }
 
+[target.'cfg(target_os = "windows")'.dependencies]
+getrandom = "0.3"
+
 [dev-dependencies]
 tempfile = "3"

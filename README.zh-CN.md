@@ -25,6 +25,7 @@
   <a href="#内置玻璃材质">玻璃材质</a> ·
   <a href="#基本原理">基本原理</a> ·
   <a href="#使用方式与快捷键">使用方式</a> ·
+  <a href="#ai-agent-与命令行控制">AI 与命令行</a> ·
   <a href="#开发与构建">开发与构建</a> ·
   <a href="#开源协议">开源协议</a>
 </p>
@@ -53,6 +54,7 @@
 - **精选调色盘与自定义配色** — 内置 6 款光学玻璃预设色（*冰白*、*雾灰*、*深烟*、*暖米*、*冰蓝*、*薄荷*）及内联 **HSL / HEX** 调色器，根据色值相对亮度自动切换浅色 / 深色光学高光校准。
 - **零闪屏跨平台原生背景模糊** — 原生对接 **macOS**、**Windows**、**Linux Wayland**、**Linux X11** 与 **GNOME 45–50**（支持零扩展的独立模式，也支持一键安装内置伴生扩展开启 60fps 实时 GPU 模糊）。
 - **状态自动持久化与中英双语** — 通过原子写入自动记忆窗口坐标、尺寸、全屏状态、材质、配色、不透明度与磨砂强度；默认跟随系统语言，并可在简体中文与英文之间自由切换。
+- **AI Agent 与命令行控制** — 内置纯本机 IPC 控制面、`frosted ctl` 命令行子命令与标准 stdio **MCP Server**（`frosted mcp`），支持 AI Agent 或本地脚本实时控制显隐、多屏语义停靠与玻璃材质外观。
 
 ## 内置玻璃材质
 
@@ -191,6 +193,54 @@ Frosted 内置的 **v2 伴生扩展**（`src-tauri/gnome-extension/extension.js`
 | **macOS** | `~/Library/Application Support/io.github.jovijovi.frosted/settings.json` |
 | **Windows** | `%APPDATA%\io.github.jovijovi.frosted\settings.json` |
 
+## AI Agent 与命令行控制
+
+同一份 `frosted` 可执行文件（含单文件 Linux AppImage）内置了纯本机控制面（Linux / macOS 使用 `0600` 权限 Unix Domain Socket，Windows 使用带会话随机 Token 鉴权的 `127.0.0.1` 回环端口）。重复启动 `frosted` 时会自动唤醒已有磨砂窗，不再多开冲突实例。
+
+### MCP Server（AI Agent 原生接入）
+
+在任意支持 MCP 的客户端（Antigravity、Claude Desktop、Cursor、Claude Code 等）中直接配置 `frosted mcp`（支持 AppImage 路径或软链接）：
+
+```json
+{
+  "mcpServers": {
+    "frosted": {
+      "command": "/path/to/Frosted.AppImage",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+| MCP 工具名 | 功能说明 |
+| :--- | :--- |
+| `frosted_get_state` | 读取运行状态、显隐、外观参数、底层模糊策略、显示器列表与内置材质/调色盘预设 |
+| `frosted_set_visibility` | 控制显示、隐藏或切换显隐（`show` / `toggle` 默认在未运行时自动拉起 Frosted） |
+| `frosted_set_appearance` | 实时调整 `texture`（12 种预设）、`blur_strength`、`opacity`、`tint_hex`、`always_on_top`、`fullscreen` 或 `language` |
+| `frosted_set_bounds` | 支持按显示器语义对齐（`monitor` + `align`，如 `right_half`、`bottom_right`、`center`、`full`）或精确坐标缩放 |
+| `frosted_reset_appearance` | 恢复默认外观（保留当前窗口位置与尺寸） |
+| `frosted_quit` | 保存配置并退出正在运行的 Frosted 实例 |
+
+> [!NOTE]
+> 出于最小权限边界考虑，GNOME 伴生扩展的安装与卸载仅限人工在设置面板中操作，不会向 MCP 或 CLI 暴露。
+
+### 命令行子命令（`frosted ctl`）
+
+```bash
+# 查看运行状态与多屏信息（所有子命令均支持 --json 输出）
+frosted ctl status --json
+frosted ctl monitors
+
+# 唤起磨砂窗、贴靠 0 号显示器右半屏，并切换为深色大教堂玻璃
+frosted ctl show
+frosted ctl bounds --monitor 0 --align right-half
+frosted ctl set --texture cathedral --blur 80 --opacity 60 --tint "#1E293B"
+
+# 临时隐藏或优雅退出
+frosted ctl hide
+frosted ctl quit
+```
+
 ## 开发与构建
 
 ### 环境要求
@@ -260,6 +310,7 @@ frosted/
 ├── src-tauri/
 │   ├── src/
 │   │   ├── backdrop/           # macOS、Windows、Wayland、X11 与 GNOME 模糊分发引擎
+│   │   ├── control/            # 本机 IPC 控制面、`frosted ctl` CLI 与 `frosted mcp` 服务
 │   │   ├── config.rs           # AppSettings、FrostTexture 预设与原子持久化存储
 │   │   └── tray.rs             # 中英双语系统托盘菜单与子菜单
 │   └── gnome-extension/        # 内置 GNOME 45–50 伴生扩展源码（v2）
