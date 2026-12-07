@@ -66,14 +66,14 @@
     },
     "macOS": {
       "minimumSystemVersion": "11.0",
-      "bundleVersion": "0"
+      "bundleVersion": "1"
     },
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
       },
       "wix": {
-        "version": "0.1.0.0"
+        "version": "0.1.0.1"
       }
     }
   }
