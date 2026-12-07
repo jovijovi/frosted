@@ -58,20 +58,20 @@ Built with **Tauri v2** (Rust + TypeScript + vanilla CSS), Frosted avoids heavyw
 
 Every texture is rendered in pure CSS and inline SVG with zero external image assets and responds smoothly across `0–100%` **Frost Intensity** on both light and dark tints.
 
-| Texture | Chinese Name | Optical Character |
-| :--- | :--- | :--- |
-| **Fine Sandblast** | 细砂磨砂 | Uniform silky acid-etched micro-grain for clean everyday privacy |
-| **Coarse Frost** | 粗砂冰雾 | Deep crystalline frosted speckle with crisp icy scattering |
-| **Reeded Glass** | 长虹竖纹 | Classic architectural vertical fluted ribs with directional sheen |
-| **Privacy Grid** | 方格压花 | Embossed square glass-block grid that breaks up fine text |
-| **Diagonal Satin** | 斜纹压花 | Cross-hatched 45° diamond weave with satin bevel highlights |
-| **Smooth Mist** | 纯净雾面 | Minimalist uniform Gaussian diffusion without surface pattern |
-| **Cathedral** | 大教堂玻璃 | Organic hammered relief via dual-angle SVG alpha specular lighting |
-| **Rain Glass** | 雨滴玻璃 | Vertical streaked raindrop rivulets with directional refraction |
-| **Begonia Press** | 海棠压花 | Heritage embossed floral-petal glass pattern (*海棠花玻璃*) |
-| **Diamond Prism** | 钻石棱镜 | Faceted triangular prism lattice catching crisp light reflections |
-| **Ice Crackle** | 冰裂纹玻璃 | Seamless periodic Voronoi glass-fracture facets |
-| **Water Ripple** | 水波纹玻璃 | Fluid periodic sinusoidal wave ridges across the pane |
+| Texture | Optical Character |
+| :--- | :--- |
+| **Fine Sandblast** | Uniform silky acid-etched micro-grain for clean everyday privacy |
+| **Coarse Frost** | Deep crystalline frosted speckle with crisp icy scattering |
+| **Reeded Glass** | Classic architectural vertical fluted ribs with directional sheen |
+| **Privacy Grid** | Embossed square glass-block grid that breaks up fine text |
+| **Diagonal Satin** | Cross-hatched 45° diamond weave with satin bevel highlights |
+| **Smooth Mist** | Minimalist uniform Gaussian diffusion without surface pattern |
+| **Cathedral** | Organic hammered relief via dual-angle SVG alpha specular lighting |
+| **Rain Glass** | Vertical streaked raindrop rivulets with directional refraction |
+| **Begonia Press** | Heritage embossed floral-petal glass pattern |
+| **Diamond Prism** | Faceted triangular prism lattice catching crisp light reflections |
+| **Ice Crackle** | Seamless periodic Voronoi glass-fracture facets |
+| **Water Ripple** | Fluid periodic sinusoidal wave ridges across the pane |
 
 ## How It Works
 
