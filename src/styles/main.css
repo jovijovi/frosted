@@ -1,8 +1,7 @@
 :root {
   --glass-radius: 12px;
   --glass-tint: rgba(248, 250, 252, 0.52);
-  --glass-blur-px: 27px;
-  --glass-grain-opacity: 0.09;
+  --glass-grain-opacity: 0.1;
   --glass-rim-highlight: rgba(255, 255, 255, 0.52);
   --glass-rim-outer: rgba(15, 23, 42, 0.16);
 }
@@ -45,24 +44,6 @@ body {
 
 .glass-surface:active {
   cursor: grabbing;
-}
-
-/* Linux fallback captured desktop canvas with overscan so Gaussian blur edges never bleed */
-.backdrop-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transform: scale(1.12);
-  filter: blur(var(--glass-blur-px));
-  transition: opacity 160ms ease;
-  pointer-events: none;
-}
-
-.backdrop-canvas.has-image {
-  opacity: 1;
 }
 
 /* Primary frosted glass tint wash */
@@ -176,7 +157,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-canvas,
   .tint-layer {
     transition: none;
   }

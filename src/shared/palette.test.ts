@@ -16,7 +16,7 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     opacity: 0.52,
     always_on_top: true,
     language: "auto",
-    linux_fallback_mode: "auto_capture",
+    linux_blur_mode: "standalone",
     bounds: {
       x: 100,
       y: 100,
@@ -63,27 +63,24 @@ describe("computeGlassVisuals", () => {
         blur_strength: 0,
         bounds: { x: 0, y: 0, width: 1920, height: 1080, fullscreen: true },
       }),
-      false,
     );
 
     expect(visuals.cornerRadiusPx).toBe(0);
-    expect(visuals.blurPx).toBe(0);
     expect(visuals.grainOpacity).toBe(0);
   });
 
-  it("scales tint opacity gently when Linux captured backdrop is active", () => {
-    const nativeVisuals = computeGlassVisuals(makeSettings({ opacity: 0.6 }), false);
-    const fallbackVisuals = computeGlassVisuals(makeSettings({ opacity: 0.6 }), true);
+  it("produces accurate tint rgba and scales grain with blur strength", () => {
+    const low = computeGlassVisuals(makeSettings({ blur_strength: 10, opacity: 0.6 }));
+    const high = computeGlassVisuals(makeSettings({ blur_strength: 95, opacity: 0.6 }));
 
-    expect(nativeVisuals.tintRgba).toBe("rgba(248, 250, 252, 0.600)");
-    expect(fallbackVisuals.tintRgba).toBe("rgba(248, 250, 252, 0.408)");
-    expect(fallbackVisuals.blurPx).toBeGreaterThan(20);
-    expect(fallbackVisuals.grainOpacity).toBeGreaterThan(0);
+    expect(low.tintRgba).toBe("rgba(248, 250, 252, 0.600)");
+    expect(high.grainOpacity).toBeGreaterThan(low.grainOpacity);
+    expect(high.cornerRadiusPx).toBe(12);
   });
 
   it("adapts optical rim contrast for dark frosted tints", () => {
-    const darkVisuals = computeGlassVisuals(makeSettings({ tint_hex: "#1E293B" }), false);
-    const lightVisuals = computeGlassVisuals(makeSettings({ tint_hex: "#F8FAFC" }), false);
+    const darkVisuals = computeGlassVisuals(makeSettings({ tint_hex: "#1E293B" }));
+    const lightVisuals = computeGlassVisuals(makeSettings({ tint_hex: "#F8FAFC" }));
 
     expect(darkVisuals.isDarkTint).toBe(true);
     expect(lightVisuals.isDarkTint).toBe(false);

@@ -10,7 +10,7 @@ import {
 } from "./shared/palette";
 import type {
   EffectiveLanguage,
-  LinuxFallbackMode,
+  LinuxBlurMode,
   SettingsPatch,
   StateSnapshot,
 } from "./shared/types";
@@ -32,17 +32,19 @@ const hexInput = document.getElementById("hex-input") as HTMLInputElement;
 const toggleOnTopBtn = document.getElementById("toggle-ontop") as HTMLButtonElement;
 const toggleFullscreenBtn = document.getElementById("toggle-fullscreen") as HTMLButtonElement;
 const fullscreenLabelEl = document.getElementById("fullscreen-label") as HTMLElement;
-const linuxFallbackSection = document.getElementById("linux-fallback-section") as HTMLElement;
-const backendStatusEl = document.getElementById("backend-status") as HTMLElement;
+const gnomeBlurSection = document.getElementById("gnome-blur-section") as HTMLElement;
+const extStatusDot = document.getElementById("ext-status-dot") as HTMLElement;
+const extStatusText = document.getElementById("ext-status-text") as HTMLElement;
 const modeButtons = document.querySelectorAll<HTMLButtonElement>(".mode-btn");
-const refreshBackdropBtn = document.getElementById("refresh-backdrop") as HTMLButtonElement;
-const captureNoticeEl = document.getElementById("capture-notice") as HTMLElement;
+const extActionsEl = document.getElementById("ext-actions") as HTMLElement;
+const installExtBtn = document.getElementById("btn-install-ext") as HTMLButtonElement;
+const uninstallExtBtn = document.getElementById("btn-uninstall-ext") as HTMLButtonElement;
+const extNoticeEl = document.getElementById("ext-notice") as HTMLElement;
 const resetBtn = document.getElementById("btn-reset") as HTMLButtonElement;
 const quitBtn = document.getElementById("btn-quit") as HTMLButtonElement;
 const langButtons = document.querySelectorAll<HTMLButtonElement>(".lang-btn");
 
 let currentState: StateSnapshot | null = null;
-let currentLang: EffectiveLanguage = "en";
 let pendingPatch: SettingsPatch | null = null;
 let patchFrame: number | null = null;
 let customHue = 210;
@@ -80,7 +82,6 @@ function queuePatch(patch: SettingsPatch): void {
 }
 
 function applyTranslations(lang: EffectiveLanguage, snapshot: StateSnapshot): void {
-  currentLang = lang;
   document.documentElement.lang = lang;
 
   const nodes = document.querySelectorAll<HTMLElement>("[data-i18n]");
@@ -96,9 +97,6 @@ function applyTranslations(lang: EffectiveLanguage, snapshot: StateSnapshot): vo
     : t(lang, "fullscreen");
 
   customColorToggle.title = t(lang, "customColor");
-  backendStatusEl.textContent = snapshot.backdrop.prefers_capture_fallback
-    ? t(lang, "backendFallback")
-    : t(lang, "backendNative");
 
   langButtons.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
@@ -141,9 +139,66 @@ function syncColorControls(hex: string): void {
   setSliderFill(lightnessRange);
 }
 
+function renderGnomeSection(snapshot: StateSnapshot, lang: EffectiveLanguage): void {
+  const { settings, backdrop } = snapshot;
+  gnomeBlurSection.hidden = !backdrop.supports_gnome_extension;
+  if (!backdrop.supports_gnome_extension) {
+    return;
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.setAttribute("aria-checked", String(btn.dataset.mode === settings.linux_blur_mode));
+  });
+
+  const extState = backdrop.gnome_extension_state;
+  const isStandalone = settings.linux_blur_mode === "standalone";
+
+  extStatusDot.className = "status-dot";
+  if (isStandalone) {
+    extStatusDot.classList.add("dot-neutral");
+    extStatusText.textContent = t(lang, "extStatusStandalone");
+    extActionsEl.hidden = extState === "not_installed";
+    installExtBtn.hidden = true;
+    uninstallExtBtn.hidden = extState === "not_installed";
+    extNoticeEl.textContent = t(lang, "extStandaloneHint");
+    extNoticeEl.className = "hint-note";
+    extNoticeEl.hidden = false;
+    return;
+  }
+
+  extActionsEl.hidden = false;
+  if (extState === "active") {
+    extStatusDot.classList.add("dot-active");
+    extStatusText.textContent = t(lang, "extStatusActive");
+    installExtBtn.hidden = true;
+    uninstallExtBtn.hidden = false;
+    extNoticeEl.hidden = true;
+  } else if (extState === "installed_needs_relogin") {
+    extStatusDot.classList.add("dot-warn");
+    extStatusText.textContent = t(lang, "extStatusNeedsRelogin");
+    installExtBtn.hidden = true;
+    uninstallExtBtn.hidden = false;
+    extNoticeEl.textContent = t(lang, "extReloginHint");
+    extNoticeEl.className = "status-notice";
+    extNoticeEl.hidden = false;
+  } else if (extState === "installed_disabled") {
+    extStatusDot.classList.add("dot-warn");
+    extStatusText.textContent = t(lang, "extStatusDisabled");
+    installExtBtn.hidden = false;
+    uninstallExtBtn.hidden = false;
+    extNoticeEl.hidden = true;
+  } else {
+    extStatusDot.classList.add("dot-neutral");
+    extStatusText.textContent = t(lang, "extStatusNotInstalled");
+    installExtBtn.hidden = false;
+    uninstallExtBtn.hidden = true;
+    extNoticeEl.hidden = true;
+  }
+}
+
 function renderState(snapshot: StateSnapshot): void {
   currentState = snapshot;
-  const { settings, backdrop } = snapshot;
+  const { settings } = snapshot;
 
   const lang = resolveUiLanguage(settings.language, snapshot.effective_language);
   applyTranslations(lang, snapshot);
@@ -162,12 +217,7 @@ function renderState(snapshot: StateSnapshot): void {
   toggleOnTopBtn.setAttribute("aria-pressed", String(settings.always_on_top));
   toggleFullscreenBtn.setAttribute("aria-pressed", String(settings.bounds.fullscreen));
 
-  linuxFallbackSection.hidden = !backdrop.supports_capture_fallback;
-  modeButtons.forEach((btn) => {
-    btn.setAttribute("aria-checked", String(btn.dataset.mode === settings.linux_fallback_mode));
-  });
-  refreshBackdropBtn.disabled = settings.blur_strength === 0;
-
+  renderGnomeSection(snapshot, lang);
   fitPopoverHeight();
 }
 
@@ -278,20 +328,36 @@ function bindEvents(): void {
 
   modeButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const mode = btn.dataset.mode as LinuxFallbackMode | undefined;
+      const mode = btn.dataset.mode as LinuxBlurMode | undefined;
       if (!mode) return;
-      captureNoticeEl.hidden = true;
-      void invoke("update_settings", { patch: { linux_fallback_mode: mode } });
+      void invoke("update_settings", { patch: { linux_blur_mode: mode } });
     });
   });
 
-  refreshBackdropBtn.addEventListener("click", () => {
-    captureNoticeEl.hidden = true;
-    void invoke("refresh_backdrop");
-  });
+  const bindExtensionAction = (
+    button: HTMLButtonElement,
+    command: "install_gnome_extension" | "uninstall_gnome_extension",
+  ) => {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const snapshot = await invoke<StateSnapshot>(command);
+        renderState(snapshot);
+      } catch (err) {
+        extNoticeEl.textContent = String(err);
+        extNoticeEl.className = "status-notice";
+        extNoticeEl.hidden = false;
+        fitPopoverHeight();
+      } finally {
+        button.disabled = false;
+      }
+    });
+  };
+
+  bindExtensionAction(installExtBtn, "install_gnome_extension");
+  bindExtensionAction(uninstallExtBtn, "uninstall_gnome_extension");
 
   resetBtn.addEventListener("click", () => {
-    captureNoticeEl.hidden = true;
     void invoke("reset_settings");
   });
 
@@ -306,12 +372,6 @@ async function init(): Promise<void> {
 
   await listen<StateSnapshot>("frosted://settings-changed", (event) => {
     renderState(event.payload);
-  });
-
-  await listen<string>("frosted://capture-error", () => {
-    captureNoticeEl.textContent = t(currentLang, "captureDenied");
-    captureNoticeEl.hidden = false;
-    fitPopoverHeight();
   });
 
   const snapshot = await invoke<StateSnapshot>("get_state");

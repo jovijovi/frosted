@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, Runtime,
+    AppHandle, Manager, Wry,
 };
 
 pub const MENU_TOGGLE_VISIBLE: &str = "tray_toggle_visible";
@@ -39,15 +39,15 @@ fn labels_for(lang: ResolvedLanguage) -> TrayLabels {
     }
 }
 
-pub struct TrayHandles<R: Runtime> {
-    toggle_visible: MenuItem<R>,
-    open_settings: MenuItem<R>,
-    always_on_top: CheckMenuItem<R>,
-    fullscreen: CheckMenuItem<R>,
-    quit: MenuItem<R>,
+pub struct TrayHandles {
+    toggle_visible: MenuItem<Wry>,
+    open_settings: MenuItem<Wry>,
+    always_on_top: CheckMenuItem<Wry>,
+    fullscreen: CheckMenuItem<Wry>,
+    quit: MenuItem<Wry>,
 }
 
-impl<R: Runtime> TrayHandles<R> {
+impl TrayHandles {
     pub fn sync(&self, settings: &AppSettings) {
         let labels = labels_for(resolve_language(settings.language));
         let _ = self.toggle_visible.set_text(labels.toggle_visible);
@@ -60,15 +60,15 @@ impl<R: Runtime> TrayHandles<R> {
     }
 }
 
-pub struct TrayState<R: Runtime>(pub Mutex<Option<TrayHandles<R>>>);
+pub struct TrayState(pub Mutex<Option<TrayHandles>>);
 
-pub fn setup_tray<R: Runtime, F>(
-    app: &AppHandle<R>,
+pub fn setup_tray<F>(
+    app: &AppHandle,
     settings: &AppSettings,
     on_menu_action: F,
-) -> tauri::Result<TrayHandles<R>>
+) -> tauri::Result<TrayHandles>
 where
-    F: Fn(&AppHandle<R>, &str) + Send + Sync + 'static,
+    F: Fn(&AppHandle, &str) + Send + Sync + 'static,
 {
     let labels = labels_for(resolve_language(settings.language));
 
@@ -114,7 +114,7 @@ where
         .on_menu_event(move |app, event| {
             on_menu_action(app, event.id().as_ref());
         })
-        .on_tray_icon_event(|tray, event| {
+        .on_tray_icon_event(move |tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -126,6 +126,7 @@ where
                     let _ = main.show();
                     let _ = main.unminimize();
                     let _ = main.set_focus();
+                    crate::reapply_main_backdrop(app, &main);
                 }
             }
         });
