@@ -1,6 +1,11 @@
 export type LanguagePref = "auto" | "zh" | "en";
 export type EffectiveLanguage = "zh" | "en";
-export type LinuxFallbackMode = "auto_capture" | "manual_capture" | "frost_only";
+export type LinuxBlurMode = "standalone" | "gnome_extension";
+export type GnomeExtensionState =
+  | "not_installed"
+  | "installed_needs_relogin"
+  | "installed_disabled"
+  | "active";
 
 export interface WindowBounds {
   x: number | null;
@@ -16,7 +21,7 @@ export interface AppSettings {
   opacity: number;
   always_on_top: boolean;
   language: LanguagePref;
-  linux_fallback_mode: LinuxFallbackMode;
+  linux_blur_mode: LinuxBlurMode;
   bounds: WindowBounds;
 }
 
@@ -26,23 +31,21 @@ export interface SettingsPatch {
   opacity?: number;
   always_on_top?: boolean;
   language?: LanguagePref;
-  linux_fallback_mode?: LinuxFallbackMode;
+  linux_blur_mode?: LinuxBlurMode;
   fullscreen?: boolean;
 }
 
 export interface BackdropInfo {
-  supports_capture_fallback: boolean;
-  prefers_capture_fallback: boolean;
+  has_native_compositor_blur: boolean;
+  supports_gnome_extension: boolean;
+  gnome_extension_state: GnomeExtensionState;
+  strategy: string;
 }
 
 export interface StateSnapshot {
   settings: AppSettings;
   backdrop: BackdropInfo;
   effective_language: EffectiveLanguage;
-}
-
-export interface BackdropPayload {
-  data_url: string | null;
 }
 
 export type ResizeDirection =

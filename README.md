@@ -14,10 +14,13 @@ A lightweight, cross-platform frameless frosted-glass desktop overlay built with
   - **Always on Top** & **Fullscreen** toggles
   - **Bilingual UI** (Simplified Chinese / English, follows system locale by default)
 - **System Tray & Persistence**: Automatically saves and restores window position, size, and appearance across restarts, with quick controls in the system tray.
-- **Hybrid Cross-Platform Backdrop Blur**:
+- **Zero-Flash Cross-Platform Native Backdrop Blur**:
   - **macOS**: Continuous native CoreGraphics behind-window Gaussian blur (`CGSSetWindowBackgroundBlurRadius`, 0–64 px) with `NSVisualEffectView` fallback.
   - **Windows**: Native DWM Blur / Acrylic with dynamic tint composition.
-  - **Linux (AppImage)**: Automatically probes the active X11/XWayland compositor via `_NET_WM_CM_S{n}` (`KWin`, `picom`, `compton`) to enable native `_KDE_NET_WM_BLUR_BEHIND_REGION` blur; on desktops without native backdrop blur (such as Ubuntu GNOME 50 Wayland), defaults to flash-free pure frosted-grain mode (`frost_only`), with one-click manual backdrop capture and loop-safe auto-capture available in the right-click settings panel.
+  - **Linux (AppImage)**:
+    - **Native Wayland**: Direct client bindings for `ext-background-effect-v1` (GNOME 51+, KWin 6.5+, Niri, COSMIC) and `org_kde_kwin_blur_manager` (KDE Plasma 5/6).
+    - **Native X11**: Automatic `_NET_WM_CM_S{n}` detection (`KWin`, `picom`, `compton`) applying `_KDE_NET_WM_BLUR_BEHIND_REGION`.
+    - **GNOME 45–50 (User-Selectable)**: Choose directly in the right-click settings panel between **Standalone mode** (zero extensions, flash-free translucent frost—also compatible with *Blur My Shell*) or **Frosted GNOME Extension** (built-in companion extension installed on demand to `~/.local/share/gnome-shell/extensions/frosted-blur@jovijovi/` for 60fps GPU `Shell.BlurEffect` with live D-Bus blur-radius control, uninstallable in one click).
 
 ## Development
 

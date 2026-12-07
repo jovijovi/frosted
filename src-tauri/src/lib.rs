@@ -3,47 +3,41 @@ pub mod config;
 pub mod tray;
 
 use crate::backdrop::{
-    apply_backdrop,
-    policy::{
-        clamp_rect_in_monitor, compute_popover_position, CaptureGate, CaptureTrigger, MonitorRect,
-        WindowRect, AUTO_CAPTURE_DEBOUNCE_MS,
-    },
+    apply_backdrop, on_window_hidden,
+    policy::{clamp_rect_in_monitor, compute_popover_position, MonitorRect, WindowRect},
     BackdropInfo, PlatformBackdropContext,
 };
+#[cfg(target_os = "linux")]
+use crate::backdrop::policy::GnomeExtensionState;
 use crate::config::{
-    resolve_language, AppSettings, LinuxFallbackMode, ResolvedLanguage, SettingsPatch,
-    SettingsStore, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH,
+    resolve_language, AppSettings, ResolvedLanguage, SettingsPatch, SettingsStore,
+    MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH,
 };
+#[cfg(target_os = "linux")]
+use crate::config::LinuxBlurMode;
 use crate::tray::{
     setup_tray, TrayState, MENU_ALWAYS_ON_TOP, MENU_FULLSCREEN, MENU_OPEN_SETTINGS, MENU_QUIT,
     MENU_TOGGLE_VISIBLE,
 };
 use serde::Serialize;
 use std::path::PathBuf;
-use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{mpsc, Mutex};
+use std::time::Duration;
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalPosition, State,
     WebviewWindow, WindowEvent,
 };
 
 const EVENT_SETTINGS_CHANGED: &str = "frosted://settings-changed";
-const EVENT_BACKDROP_UPDATED: &str = "frosted://backdrop-updated";
-const EVENT_CAPTURE_ERROR: &str = "frosted://capture-error";
-const POPOVER_LOGICAL_WIDTH: f64 = 292.0;
+const POPOVER_LOGICAL_WIDTH: f64 = 296.0;
 const POPOVER_LOGICAL_HEIGHT_NATIVE: f64 = 336.0;
-const POPOVER_LOGICAL_HEIGHT_LINUX: f64 = 420.0;
+const POPOVER_LOGICAL_HEIGHT_GNOME: f64 = 430.0;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StateSnapshot {
     pub settings: AppSettings,
     pub backdrop: BackdropInfo,
     pub effective_language: ResolvedLanguage,
-}
-
-#[derive(Debug, Clone, Serialize)]
-struct BackdropPayload {
-    data_url: Option<String>,
 }
 
 struct Debouncer {
@@ -81,26 +75,29 @@ impl Debouncer {
 pub struct AppState {
     settings: Mutex<AppSettings>,
     config_path: PathBuf,
-    backdrop_ctx: PlatformBackdropContext,
-    boot_instant: Instant,
-    capture_gate: Arc<Mutex<CaptureGate>>,
+    backdrop_ctx: Mutex<PlatformBackdropContext>,
     save_debouncer: Mutex<Option<Debouncer>>,
-    capture_debouncer: Mutex<Option<Debouncer>>,
 }
 
 impl AppState {
-    fn now_ms(&self) -> u64 {
-        self.boot_instant.elapsed().as_millis() as u64
-    }
-
     fn snapshot(&self) -> StateSnapshot {
         let settings = self.settings.lock().expect("settings lock").clone();
+        let backdrop = self
+            .backdrop_ctx
+            .lock()
+            .expect("backdrop ctx lock")
+            .info
+            .clone();
         let effective_language = resolve_language(settings.language);
         StateSnapshot {
             settings,
-            backdrop: self.backdrop_ctx.info.clone(),
+            backdrop,
             effective_language,
         }
+    }
+
+    fn backdrop_context(&self) -> PlatformBackdropContext {
+        self.backdrop_ctx.lock().expect("backdrop ctx lock").clone()
     }
 
     fn save_now(&self) {
@@ -115,25 +112,19 @@ impl AppState {
             }
         }
     }
+}
 
-    fn trigger_capture(&self) {
-        if let Ok(guard) = self.capture_debouncer.lock() {
-            if let Some(d) = guard.as_ref() {
-                d.trigger();
-            }
-        }
-    }
-
-    fn should_auto_capture(&self, settings: &AppSettings) -> bool {
-        self.backdrop_ctx.info.prefers_capture_fallback
-            && settings.linux_fallback_mode == LinuxFallbackMode::AutoCapture
-            && settings.blur_strength > 0
+pub(crate) fn reapply_main_backdrop(app: &AppHandle, main: &WebviewWindow) {
+    if let Some(state) = app.try_state::<AppState>() {
+        let settings = state.settings.lock().expect("settings lock").clone();
+        let ctx = state.backdrop_context();
+        let _ = apply_backdrop(main, &settings, &ctx);
     }
 }
 
 fn emit_state(app: &AppHandle, state: &AppState) {
     let snapshot = state.snapshot();
-    if let Some(tray_state) = app.try_state::<TrayState<tauri::Wry>>() {
+    if let Some(tray_state) = app.try_state::<TrayState>() {
         if let Ok(guard) = tray_state.0.lock() {
             if let Some(handles) = guard.as_ref() {
                 handles.sync(&snapshot.settings);
@@ -146,6 +137,7 @@ fn emit_state(app: &AppHandle, state: &AppState) {
 fn apply_settings_to_main_window(
     window: &WebviewWindow,
     settings: &AppSettings,
+    ctx: &PlatformBackdropContext,
     sync_fullscreen: bool,
 ) {
     let _ = window.set_min_size(Some(LogicalSize::new(
@@ -159,7 +151,7 @@ fn apply_settings_to_main_window(
             let _ = window.set_fullscreen(settings.bounds.fullscreen);
         }
     }
-    let _ = apply_backdrop(window, settings);
+    let _ = apply_backdrop(window, settings, ctx);
 }
 
 fn monitor_rect_from_tauri(monitor: &tauri::Monitor) -> MonitorRect {
@@ -172,59 +164,6 @@ fn monitor_rect_from_tauri(monitor: &tauri::Monitor) -> MonitorRect {
         height: size.height,
         scale_factor: monitor.scale_factor(),
     }
-}
-
-fn current_window_rect(window: &WebviewWindow) -> Option<WindowRect> {
-    let pos = window.outer_position().ok()?;
-    let size = window.outer_size().ok()?;
-    Some(WindowRect {
-        x: pos.x,
-        y: pos.y,
-        width: size.width,
-        height: size.height,
-    })
-}
-
-#[cfg(target_os = "linux")]
-fn virtual_desktop_bounds(window: &WebviewWindow) -> Option<MonitorRect> {
-    let monitors = window.available_monitors().ok()?;
-    if monitors.is_empty() {
-        return window
-            .current_monitor()
-            .ok()
-            .flatten()
-            .map(|m| monitor_rect_from_tauri(&m));
-    }
-
-    let mut min_x = i32::MAX;
-    let mut min_y = i32::MAX;
-    let mut max_x = i32::MIN;
-    let mut max_y = i32::MIN;
-    let mut primary_scale = 1.0;
-
-    for (idx, m) in monitors.iter().enumerate() {
-        let pos = m.position();
-        let size = m.size();
-        if idx == 0 {
-            primary_scale = m.scale_factor();
-        }
-        min_x = min_x.min(pos.x);
-        min_y = min_y.min(pos.y);
-        max_x = max_x.max(pos.x + size.width as i32);
-        max_y = max_y.max(pos.y + size.height as i32);
-    }
-
-    if max_x <= min_x || max_y <= min_y {
-        return None;
-    }
-
-    Some(MonitorRect {
-        x: min_x,
-        y: min_y,
-        width: (max_x - min_x) as u32,
-        height: (max_y - min_y) as u32,
-        scale_factor: primary_scale,
-    })
 }
 
 fn rect_visible_on_any_monitor(window: &WebviewWindow, rect: WindowRect) -> bool {
@@ -257,6 +196,24 @@ fn find_monitor_for_point(window: &WebviewWindow, x: i32, y: i32) -> Option<Moni
         .map(|m| monitor_rect_from_tauri(&m))
 }
 
+#[cfg(target_os = "linux")]
+fn refresh_gnome_ext_state(state: &AppState) -> bool {
+    if !state.backdrop_context().info.supports_gnome_extension {
+        return false;
+    }
+    // Probe outside the mutex so D-Bus / subprocess I/O never blocks lock holders.
+    let ext_state = crate::backdrop::gnome_ext::probe_extension_state();
+    let mut ctx = state.backdrop_ctx.lock().expect("backdrop ctx lock");
+    let changed = ctx.info.gnome_extension_state != ext_state;
+    ctx.info.gnome_extension_state = ext_state;
+    changed
+}
+
+#[cfg(not(target_os = "linux"))]
+fn refresh_gnome_ext_state(_state: &AppState) -> bool {
+    false
+}
+
 fn open_popover_impl(
     app: &AppHandle,
     cursor_client_x: Option<f64>,
@@ -270,8 +227,15 @@ fn open_popover_impl(
         .ok_or_else(|| "settings window not found".to_string())?;
     let state = app.state::<AppState>();
 
-    let popover_h = if state.backdrop_ctx.info.supports_capture_fallback {
-        POPOVER_LOGICAL_HEIGHT_LINUX
+    let state_changed = refresh_gnome_ext_state(&state);
+    let ctx = state.backdrop_context();
+    if state_changed {
+        let settings = state.settings.lock().expect("settings lock").clone();
+        let _ = apply_backdrop(&main, &settings, &ctx);
+    }
+
+    let popover_h = if ctx.info.supports_gnome_extension {
+        POPOVER_LOGICAL_HEIGHT_GNOME
     } else {
         POPOVER_LOGICAL_HEIGHT_NATIVE
     };
@@ -319,28 +283,6 @@ fn open_popover_impl(
     Ok(())
 }
 
-fn clear_captured_backdrop(app: &AppHandle, state: &AppState) {
-    state
-        .capture_gate
-        .lock()
-        .expect("capture gate")
-        .clear_backdrop();
-    let _ = app.emit(EVENT_BACKDROP_UPDATED, BackdropPayload { data_url: None });
-}
-
-fn maybe_schedule_auto_capture(main_win: &WebviewWindow, state: &AppState, now_ms: u64) {
-    if let Some(rect) = current_window_rect(main_win) {
-        let allow = state
-            .capture_gate
-            .lock()
-            .expect("capture gate")
-            .should_schedule_auto(rect, now_ms);
-        if allow {
-            state.trigger_capture();
-        }
-    }
-}
-
 fn set_fullscreen_state(app: &AppHandle, state: &AppState, next_fs: bool) -> StateSnapshot {
     let settings = {
         let mut guard = state.settings.lock().expect("settings lock");
@@ -348,159 +290,41 @@ fn set_fullscreen_state(app: &AppHandle, state: &AppState, next_fs: bool) -> Sta
         guard.clone()
     };
 
+    let ctx = state.backdrop_context();
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.set_fullscreen(next_fs);
-        apply_settings_to_main_window(&main, &settings, false);
+        apply_settings_to_main_window(&main, &settings, &ctx, false);
     }
 
     state.save_now();
     emit_state(app, state);
-
-    if state.should_auto_capture(&settings) {
-        // Explicit fullscreen transitions bypass auto cooldown after a brief WM settle.
-        let app_clone = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(260));
-            run_linux_capture(app_clone, CaptureTrigger::Manual);
-        });
-    }
-
     state.snapshot()
 }
 
 #[cfg(target_os = "linux")]
-fn run_linux_capture(app: AppHandle, trigger: CaptureTrigger) {
-    let state = app.state::<AppState>();
-    let settings = state.settings.lock().expect("settings lock").clone();
-
-    if !state.backdrop_ctx.info.supports_capture_fallback {
-        return;
+fn finalize_gnome_extension_change(
+    app: &AppHandle,
+    state: &AppState,
+    ext_state: GnomeExtensionState,
+    blur_mode: LinuxBlurMode,
+) -> StateSnapshot {
+    {
+        let mut ctx = state.backdrop_ctx.lock().expect("backdrop ctx lock");
+        ctx.info.gnome_extension_state = ext_state;
     }
-
-    if settings.linux_fallback_mode == LinuxFallbackMode::FrostOnly || settings.blur_strength == 0 {
-        clear_captured_backdrop(&app, &state);
-        return;
+    let next_settings = {
+        let mut guard = state.settings.lock().expect("settings lock");
+        guard.linux_blur_mode = blur_mode;
+        guard.clone()
+    };
+    let ctx = state.backdrop_context();
+    if let Some(main) = app.get_webview_window("main") {
+        apply_settings_to_main_window(&main, &next_settings, &ctx, false);
     }
-
-    let Some(main_win) = app.get_webview_window("main") else {
-        return;
-    };
-    if !main_win.is_visible().unwrap_or(true) {
-        return;
-    }
-    let Some(win_rect) = current_window_rect(&main_win) else {
-        return;
-    };
-    let Some(vdesktop) = virtual_desktop_bounds(&main_win) else {
-        return;
-    };
-
-    let now_ms = state.now_ms();
-    let Some(token) = state
-        .capture_gate
-        .lock()
-        .expect("capture gate")
-        .try_begin(win_rect, trigger, now_ms)
-    else {
-        return;
-    };
-
-    let gate_arc = Arc::clone(&state.capture_gate);
-    let boot_instant = state.boot_instant;
-    let is_wayland = state.backdrop_ctx.is_wayland_session;
-    let was_fullscreen = main_win.is_fullscreen().unwrap_or(false);
-    let settings_win = app.get_webview_window("settings");
-    let was_settings_visible = settings_win
-        .as_ref()
-        .and_then(|w| w.is_visible().ok())
-        .unwrap_or(false);
-
-    std::thread::spawn(move || {
-        struct VisibilityGuard {
-            gate: Arc<Mutex<CaptureGate>>,
-            token: u64,
-            boot_instant: Instant,
-            main: WebviewWindow,
-            settings: Option<WebviewWindow>,
-            restore_pos: Option<PhysicalPosition<i32>>,
-            restore_settings: bool,
-            captured_rect: Option<WindowRect>,
-        }
-
-        impl Drop for VisibilityGuard {
-            fn drop(&mut self) {
-                let _ = self.main.show();
-                if let Some(pos) = self.restore_pos {
-                    let _ = self.main.set_position(pos);
-                }
-                if self.restore_settings {
-                    if let Some(ref w) = self.settings {
-                        let _ = w.show();
-                    }
-                }
-                let finished_ms = self.boot_instant.elapsed().as_millis() as u64;
-                if let Ok(mut gate) = self.gate.lock() {
-                    let _ = gate.finish(self.token, self.captured_rect, finished_ms);
-                }
-            }
-        }
-
-        let mut guard = VisibilityGuard {
-            gate: Arc::clone(&gate_arc),
-            token,
-            boot_instant,
-            main: main_win.clone(),
-            settings: settings_win.clone(),
-            restore_pos: if was_fullscreen {
-                None
-            } else {
-                Some(PhysicalPosition::new(win_rect.x, win_rect.y))
-            },
-            restore_settings: was_settings_visible,
-            captured_rect: None,
-        };
-
-        if was_settings_visible {
-            if let Some(ref w) = settings_win {
-                let _ = w.hide();
-            }
-        }
-        let _ = main_win.hide();
-
-        std::thread::sleep(Duration::from_millis(120));
-
-        match crate::backdrop::linux::capture_window_backdrop(win_rect, vdesktop, is_wayland) {
-            Ok(data_url) => {
-                let still_current = gate_arc
-                    .lock()
-                    .map(|g| g.is_current(token))
-                    .unwrap_or(false);
-                if still_current {
-                    guard.captured_rect = Some(win_rect);
-                    let _ = app.emit(
-                        EVENT_BACKDROP_UPDATED,
-                        BackdropPayload {
-                            data_url: Some(data_url),
-                        },
-                    );
-                }
-            }
-            Err(err) => {
-                let still_current = gate_arc
-                    .lock()
-                    .map(|g| g.is_current(token))
-                    .unwrap_or(false);
-                if still_current {
-                    guard.captured_rect = Some(win_rect);
-                    let _ = app.emit(EVENT_CAPTURE_ERROR, err);
-                }
-            }
-        }
-    });
+    state.save_now();
+    emit_state(app, state);
+    state.snapshot()
 }
-
-#[cfg(not(target_os = "linux"))]
-fn run_linux_capture(_app: AppHandle, _trigger: CaptureTrigger) {}
 
 #[tauri::command]
 fn get_state(state: State<'_, AppState>) -> StateSnapshot {
@@ -513,39 +337,19 @@ fn update_settings(
     state: State<'_, AppState>,
     patch: SettingsPatch,
 ) -> Result<StateSnapshot, String> {
-    let prev_mode;
-    let prev_blur;
     let next_settings = {
         let mut guard = state.settings.lock().expect("settings lock");
-        prev_mode = guard.linux_fallback_mode;
-        prev_blur = guard.blur_strength;
         *guard = guard.apply_patch(patch.clone());
         guard.clone()
     };
 
+    let ctx = state.backdrop_context();
     if let Some(main) = app.get_webview_window("main") {
-        apply_settings_to_main_window(&main, &next_settings, patch.fullscreen.is_some());
+        apply_settings_to_main_window(&main, &next_settings, &ctx, patch.fullscreen.is_some());
     }
 
     state.save_now();
     emit_state(&app, &state);
-
-    if state.backdrop_ctx.info.supports_capture_fallback {
-        let should_clear = next_settings.linux_fallback_mode == LinuxFallbackMode::FrostOnly
-            || next_settings.blur_strength == 0;
-        let explicitly_selected_auto =
-            patch.linux_fallback_mode == Some(LinuxFallbackMode::AutoCapture)
-                && prev_mode != LinuxFallbackMode::AutoCapture
-                && next_settings.blur_strength > 0;
-        let woke_from_zero = prev_blur == 0 && state.should_auto_capture(&next_settings);
-
-        if should_clear {
-            clear_captured_backdrop(&app, &state);
-        } else if explicitly_selected_auto || woke_from_zero {
-            run_linux_capture(app.clone(), CaptureTrigger::Manual);
-        }
-    }
-
     Ok(state.snapshot())
 }
 
@@ -557,19 +361,13 @@ fn reset_settings(app: AppHandle, state: State<'_, AppState>) -> StateSnapshot {
         guard.clone()
     };
 
+    let ctx = state.backdrop_context();
     if let Some(main) = app.get_webview_window("main") {
-        apply_settings_to_main_window(&main, &next_settings, false);
+        apply_settings_to_main_window(&main, &next_settings, &ctx, false);
     }
 
     state.save_now();
     emit_state(&app, &state);
-
-    if state.backdrop_ctx.info.supports_capture_fallback
-        && next_settings.linux_fallback_mode == LinuxFallbackMode::FrostOnly
-    {
-        clear_captured_backdrop(&app, &state);
-    }
-
     state.snapshot()
 }
 
@@ -587,7 +385,7 @@ fn resize_settings_popover(app: AppHandle, height: f64) {
     let Some(settings_win) = app.get_webview_window("settings") else {
         return;
     };
-    let clamped_h = height.clamp(220.0, 620.0);
+    let clamped_h = height.clamp(220.0, 640.0);
     let _ = settings_win.set_size(LogicalSize::new(POPOVER_LOGICAL_WIDTH, clamped_h));
 
     if let Ok(pos) = settings_win.outer_position() {
@@ -616,32 +414,62 @@ fn toggle_fullscreen(app: AppHandle, state: State<'_, AppState>) -> Result<State
 }
 
 #[tauri::command]
-fn refresh_backdrop(app: AppHandle, state: State<'_, AppState>) {
-    if !state.backdrop_ctx.info.supports_capture_fallback
-        || state.capture_gate.lock().expect("capture gate").is_in_flight()
+async fn install_gnome_extension(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<StateSnapshot, String> {
+    #[cfg(target_os = "linux")]
     {
-        return;
+        if !state.backdrop_context().info.supports_gnome_extension {
+            return Err("GNOME companion extension is only applicable on GNOME Shell hosts".into());
+        }
+        let ext_state = tauri::async_runtime::spawn_blocking(
+            crate::backdrop::gnome_ext::install_and_enable,
+        )
+        .await
+        .map_err(|e| format!("extension install task failed: {e}"))??;
+
+        Ok(finalize_gnome_extension_change(
+            &app,
+            &state,
+            ext_state,
+            LinuxBlurMode::GnomeExtension,
+        ))
     }
 
-    let switched_from_frost = {
-        let mut guard = state.settings.lock().expect("settings lock");
-        if guard.blur_strength == 0 {
-            return;
-        }
-        if guard.linux_fallback_mode == LinuxFallbackMode::FrostOnly {
-            guard.linux_fallback_mode = LinuxFallbackMode::ManualCapture;
-            true
-        } else {
-            false
-        }
-    };
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (app, state);
+        Err("GNOME companion extension is only available on Linux".into())
+    }
+}
 
-    if switched_from_frost {
-        state.save_now();
-        emit_state(&app, &state);
+#[tauri::command]
+async fn uninstall_gnome_extension(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<StateSnapshot, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let ext_state = tauri::async_runtime::spawn_blocking(
+            crate::backdrop::gnome_ext::uninstall_and_disable,
+        )
+        .await
+        .map_err(|e| format!("extension uninstall task failed: {e}"))??;
+
+        Ok(finalize_gnome_extension_change(
+            &app,
+            &state,
+            ext_state,
+            LinuxBlurMode::Standalone,
+        ))
     }
 
-    run_linux_capture(app, CaptureTrigger::Manual);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (app, state);
+        Err("GNOME companion extension is only available on Linux".into())
+    }
 }
 
 #[tauri::command]
@@ -656,6 +484,7 @@ fn handle_tray_action(app: &AppHandle, action_id: &str) {
             if let Some(main) = app.get_webview_window("main") {
                 let visible = main.is_visible().unwrap_or(true);
                 if visible {
+                    on_window_hidden(&main);
                     let _ = main.hide();
                     if let Some(settings_win) = app.get_webview_window("settings") {
                         let _ = settings_win.hide();
@@ -664,12 +493,17 @@ fn handle_tray_action(app: &AppHandle, action_id: &str) {
                     let _ = main.show();
                     let _ = main.unminimize();
                     let _ = main.set_focus();
+                    reapply_main_backdrop(app, &main);
                 }
             }
         }
         MENU_OPEN_SETTINGS => {
             if let Some(main) = app.get_webview_window("main") {
+                let was_hidden = !main.is_visible().unwrap_or(true);
                 let _ = main.show();
+                if was_hidden {
+                    reapply_main_backdrop(app, &main);
+                }
             }
             let _ = open_popover_impl(app, None, None);
         }
@@ -680,8 +514,9 @@ fn handle_tray_action(app: &AppHandle, action_id: &str) {
                 guard.always_on_top = !guard.always_on_top;
                 guard.clone()
             };
+            let ctx = state.backdrop_context();
             if let Some(main) = app.get_webview_window("main") {
-                apply_settings_to_main_window(&main, &next_settings, false);
+                apply_settings_to_main_window(&main, &next_settings, &ctx, false);
             }
             state.save_now();
             emit_state(app, &state);
@@ -700,7 +535,7 @@ fn handle_tray_action(app: &AppHandle, action_id: &str) {
     }
 }
 
-pub fn run(backdrop_ctx: PlatformBackdropContext) {
+pub fn run(mut backdrop_ctx: PlatformBackdropContext) {
     tauri::Builder::default()
         .setup(move |app| {
             let config_dir = app
@@ -710,14 +545,20 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
             let config_path = config_dir.join("settings.json");
             let initial_settings = SettingsStore::load(&config_path);
 
+            #[cfg(target_os = "linux")]
+            if backdrop_ctx.info.supports_gnome_extension
+                && initial_settings.linux_blur_mode == LinuxBlurMode::GnomeExtension
+                && backdrop_ctx.info.gnome_extension_state == GnomeExtensionState::InstalledDisabled
+            {
+                backdrop_ctx.info.gnome_extension_state =
+                    crate::backdrop::gnome_ext::try_enable_if_installed_disabled();
+            }
+
             let app_state = AppState {
                 settings: Mutex::new(initial_settings.clone()),
                 config_path,
-                backdrop_ctx: backdrop_ctx.clone(),
-                boot_instant: Instant::now(),
-                capture_gate: Arc::new(Mutex::new(CaptureGate::default())),
+                backdrop_ctx: Mutex::new(backdrop_ctx.clone()),
                 save_debouncer: Mutex::new(None),
-                capture_debouncer: Mutex::new(None),
             };
             app.manage(app_state);
 
@@ -727,19 +568,9 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
                 state.save_now();
             });
 
-            let handle_for_capture = app.handle().clone();
-            let capture_debouncer =
-                Debouncer::new(Duration::from_millis(AUTO_CAPTURE_DEBOUNCE_MS), move || {
-                    run_linux_capture(handle_for_capture.clone(), CaptureTrigger::Auto);
-                });
-
             {
                 let state = app.state::<AppState>();
                 *state.save_debouncer.lock().expect("save debouncer lock") = Some(save_debouncer);
-                *state
-                    .capture_debouncer
-                    .lock()
-                    .expect("capture debouncer lock") = Some(capture_debouncer);
             }
 
             let tray_handles = setup_tray(app.handle(), &initial_settings, handle_tray_action).ok();
@@ -771,44 +602,32 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
                     let _ = main_win.center();
                 }
 
-                // Show first so macOS NSWindow.windowNumber and X11 handles are assigned
-                // before applying native backdrop blur effects.
+                // Show first so macOS NSWindow.windowNumber, Wayland wl_surface, and X11 XID
+                // are realized before applying native compositor blur effects.
                 let _ = main_win.set_always_on_top(initial_settings.always_on_top);
                 if initial_settings.bounds.fullscreen {
                     let _ = main_win.set_fullscreen(true);
                 }
                 let _ = main_win.show();
-                let _ = apply_backdrop(&main_win, &initial_settings);
+                let _ = apply_backdrop(&main_win, &initial_settings, &backdrop_ctx);
 
                 let main_handle = app.handle().clone();
                 let main_win_clone = main_win.clone();
                 main_win.on_window_event(move |event| match event {
                     WindowEvent::Moved(pos) => {
                         let state = main_handle.state::<AppState>();
-                        let now_ms = state.now_ms();
-                        if state.capture_gate.lock().expect("capture gate").is_in_flight() {
-                            return;
-                        }
                         let is_fs = main_win_clone.is_fullscreen().unwrap_or(false);
-                        let should_capture = {
+                        {
                             let mut guard = state.settings.lock().expect("settings lock");
                             if !is_fs {
                                 guard.bounds.x = Some(pos.x);
                                 guard.bounds.y = Some(pos.y);
                             }
-                            state.should_auto_capture(&guard)
-                        };
-                        state.trigger_save();
-                        if should_capture {
-                            maybe_schedule_auto_capture(&main_win_clone, &state, now_ms);
                         }
+                        state.trigger_save();
                     }
                     WindowEvent::Resized(size) => {
                         let state = main_handle.state::<AppState>();
-                        let now_ms = state.now_ms();
-                        if state.capture_gate.lock().expect("capture gate").is_in_flight() {
-                            return;
-                        }
                         let is_fs = main_win_clone.is_fullscreen().unwrap_or(false);
                         let scale = main_win_clone.scale_factor().unwrap_or(1.0);
                         let logical_w = (f64::from(size.width) / scale)
@@ -819,7 +638,7 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
                             .round()
                             .max(f64::from(MIN_WINDOW_HEIGHT))
                             as u32;
-                        let (should_capture, fs_changed) = {
+                        let fs_changed = {
                             let mut guard = state.settings.lock().expect("settings lock");
                             let changed = guard.bounds.fullscreen != is_fs;
                             guard.bounds.fullscreen = is_fs;
@@ -827,15 +646,15 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
                                 guard.bounds.width = logical_w;
                                 guard.bounds.height = logical_h;
                             }
-                            (state.should_auto_capture(&guard), changed)
+                            changed
                         };
                         if fs_changed {
+                            let settings = state.settings.lock().expect("settings lock").clone();
+                            let ctx = state.backdrop_context();
+                            let _ = apply_backdrop(&main_win_clone, &settings, &ctx);
                             emit_state(&main_handle, &state);
                         }
                         state.trigger_save();
-                        if should_capture {
-                            maybe_schedule_auto_capture(&main_win_clone, &state, now_ms);
-                        }
                     }
                     WindowEvent::CloseRequested { .. } => {
                         let state = main_handle.state::<AppState>();
@@ -844,11 +663,6 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
                     }
                     _ => {}
                 });
-
-                let state = app.state::<AppState>();
-                if state.should_auto_capture(&initial_settings) {
-                    state.trigger_capture();
-                }
             }
 
             if let Some(settings_win) = app.get_webview_window("settings") {
@@ -875,7 +689,8 @@ pub fn run(backdrop_ctx: PlatformBackdropContext) {
             resize_settings_popover,
             close_settings_popover,
             toggle_fullscreen,
-            refresh_backdrop,
+            install_gnome_extension,
+            uninstall_gnome_extension,
             quit_app,
         ])
         .run(tauri::generate_context!())

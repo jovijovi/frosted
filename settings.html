@@ -112,22 +112,29 @@
         </button>
       </div>
 
-      <div id="linux-fallback-section" class="section fallback-section" hidden>
-        <div class="fallback-header">
-          <span id="backend-status" class="status-text">Capture Fallback</span>
+      <div id="gnome-blur-section" class="section gnome-section" hidden>
+        <div class="gnome-header">
+          <span class="control-label" data-i18n="linuxBlurEngine">Linux Blur Mode</span>
+          <span id="ext-status-badge" class="status-badge">
+            <span id="ext-status-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="ext-status-text">Standalone</span>
+          </span>
         </div>
-        <div class="mode-segmented" role="radiogroup" aria-label="Linux blur mode">
-          <button type="button" class="mode-btn" role="radio" data-mode="auto_capture" data-i18n="modeAutoCapture">Auto</button>
-          <button type="button" class="mode-btn" role="radio" data-mode="manual_capture" data-i18n="modeManualCapture">Manual</button>
-          <button type="button" class="mode-btn" role="radio" data-mode="frost_only" data-i18n="modeFrostOnly">Frost Only</button>
+
+        <div class="mode-segmented mode-segmented-two" role="radiogroup" aria-label="Linux blur mode">
+          <button type="button" class="mode-btn" role="radio" data-mode="standalone" data-i18n="modeStandalone">Standalone</button>
+          <button type="button" class="mode-btn" role="radio" data-mode="gnome_extension" data-i18n="modeGnomeExtension">GNOME Ext</button>
         </div>
-        <button id="refresh-backdrop" type="button" class="secondary-btn">
-          <svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M13 8a5 5 0 1 1-1.35-3.42M13 2.75v2.75h-2.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span data-i18n="refreshBackdrop">Refresh Backdrop</span>
-        </button>
-        <p id="capture-notice" class="capture-notice" hidden></p>
+
+        <div id="ext-actions" class="ext-actions" hidden>
+          <button id="btn-install-ext" type="button" class="secondary-btn" data-i18n="extInstallBtn">
+            Install &amp; Enable Extension
+          </button>
+          <button id="btn-uninstall-ext" type="button" class="secondary-btn secondary-btn-quiet" data-i18n="extUninstallBtn" hidden>
+            Uninstall Extension
+          </button>
+        </div>
+        <p id="ext-notice" class="status-notice" hidden></p>
       </div>
 
       <footer class="panel-footer">

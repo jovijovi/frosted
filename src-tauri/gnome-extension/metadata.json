@@ -1,0 +1,14 @@
+{
+  "uuid": "frosted-blur@jovijovi",
+  "name": "Frosted Glass Blur",
+  "description": "Real-time GPU background blur companion extension for the Frosted desktop overlay.",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50"
+  ],
+  "version": 1
+}

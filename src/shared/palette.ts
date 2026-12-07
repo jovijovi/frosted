@@ -30,7 +30,6 @@ export interface HslColor {
 
 export interface GlassVisualStyle {
   tintRgba: string;
-  blurPx: number;
   grainOpacity: number;
   cornerRadiusPx: number;
   rimHighlight: string;
@@ -141,30 +140,19 @@ export function relativeLuminance({ r, g, b }: RgbColor): number {
 }
 
 /**
- * Computes consistent visual rendering tokens for the frosted glass surface across
- * native OS vibrancy and Linux capture-fallback modes.
+ * Computes consistent visual rendering tokens for the frosted glass surface.
  */
-export function computeGlassVisuals(
-  settings: AppSettings,
-  hasCapturedBackdrop: boolean,
-): GlassVisualStyle {
+export function computeGlassVisuals(settings: AppSettings): GlassVisualStyle {
   const rgb = hexToRgb(settings.tint_hex);
   const blurStrength = Math.max(0, Math.min(100, settings.blur_strength));
   const opacity = Math.max(0.05, Math.min(1, settings.opacity));
   const isDarkTint = relativeLuminance(rgb) < 0.45;
 
-  // When a captured desktop bitmap is underneath on Linux fallback, scale tint alpha
-  // gently so the blurred desktop remains recognizably frosted rather than washed solid.
-  const effectiveAlpha = hasCapturedBackdrop
-    ? Math.min(0.92, opacity * 0.68)
-    : opacity;
-
-  // Map 0..100 blur strength to 0..42px smooth Gaussian blur for fallback canvas rendering.
-  const blurPx = Math.round((blurStrength / 100) * 42 * 10) / 10;
-
   // Subtle sandblasted glass grain scales harmoniously with blur strength.
   const grainOpacity =
-    blurStrength === 0 ? 0 : Math.round((0.025 + (blurStrength / 100) * 0.105) * 1000) / 1000;
+    blurStrength === 0
+      ? 0
+      : Math.round((0.025 + (blurStrength / 100) * 0.115) * 1000) / 1000;
 
   const cornerRadiusPx = settings.bounds.fullscreen ? 0 : 12;
 
@@ -176,8 +164,7 @@ export function computeGlassVisuals(
     : "rgba(15, 23, 42, 0.16)";
 
   return {
-    tintRgba: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${effectiveAlpha.toFixed(3)})`,
-    blurPx,
+    tintRgba: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${opacity.toFixed(3)})`,
     grainOpacity,
     cornerRadiusPx,
     rimHighlight,

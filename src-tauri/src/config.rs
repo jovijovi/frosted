@@ -32,13 +32,15 @@ pub enum ResolvedLanguage {
     En,
 }
 
+/// User preference on Linux GNOME 45–50 hosts without native Wayland blur:
+/// - `Standalone`: zero extensions, flash-free frosted glass overlay.
+/// - `GnomeExtension`: drives Frosted's optional built-in GNOME Shell extension via D-Bus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
-pub enum LinuxFallbackMode {
-    AutoCapture,
-    ManualCapture,
+pub enum LinuxBlurMode {
     #[default]
-    FrostOnly,
+    Standalone,
+    GnomeExtension,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,7 +81,7 @@ pub struct AppSettings {
     pub opacity: f32,
     pub always_on_top: bool,
     pub language: Language,
-    pub linux_fallback_mode: LinuxFallbackMode,
+    pub linux_blur_mode: LinuxBlurMode,
     pub bounds: WindowBounds,
 }
 
@@ -91,7 +93,7 @@ impl Default for AppSettings {
             opacity: DEFAULT_OPACITY,
             always_on_top: true,
             language: Language::Auto,
-            linux_fallback_mode: LinuxFallbackMode::FrostOnly,
+            linux_blur_mode: LinuxBlurMode::Standalone,
             bounds: WindowBounds::default(),
         }
     }
@@ -104,7 +106,7 @@ pub struct SettingsPatch {
     pub opacity: Option<f32>,
     pub always_on_top: Option<bool>,
     pub language: Option<Language>,
-    pub linux_fallback_mode: Option<LinuxFallbackMode>,
+    pub linux_blur_mode: Option<LinuxBlurMode>,
     pub fullscreen: Option<bool>,
 }
 
@@ -139,8 +141,8 @@ impl AppSettings {
         if let Some(language) = patch.language {
             next.language = language;
         }
-        if let Some(mode) = patch.linux_fallback_mode {
-            next.linux_fallback_mode = mode;
+        if let Some(mode) = patch.linux_blur_mode {
+            next.linux_blur_mode = mode;
         }
         if let Some(fullscreen) = patch.fullscreen {
             next.bounds.fullscreen = fullscreen;
@@ -152,6 +154,7 @@ impl AppSettings {
         Self {
             bounds: self.bounds.clone().sanitized(),
             language: self.language,
+            linux_blur_mode: self.linux_blur_mode,
             ..Self::default()
         }
     }
@@ -241,7 +244,8 @@ impl SettingsStore {
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("settings.json");
-        let tmp_path = path.with_file_name(format!(".{file_name}.{}.{unique}.tmp", std::process::id()));
+        let tmp_path =
+            path.with_file_name(format!(".{file_name}.{}.{unique}.tmp", std::process::id()));
         fs::write(&tmp_path, serialized)?;
         fs::rename(&tmp_path, path)?;
         Ok(())
@@ -254,11 +258,36 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn default_linux_fallback_mode_is_frost_only_to_avoid_shutter_flashing() {
+    fn default_linux_blur_mode_is_standalone_non_intrusive() {
         assert_eq!(
-            AppSettings::default().linux_fallback_mode,
-            LinuxFallbackMode::FrostOnly
+            AppSettings::default().linux_blur_mode,
+            LinuxBlurMode::Standalone
         );
+    }
+
+    #[test]
+    fn loads_legacy_settings_json_smoothly_without_screenshot_field() {
+        let dir = tempdir().expect("create tempdir");
+        let path = dir.path().join("settings.json");
+        fs::write(
+            &path,
+            r##"{
+              "blur_strength": 49,
+              "tint_hex": "#F8FAFC",
+              "opacity": 0.52,
+              "always_on_top": true,
+              "language": "zh",
+              "linux_fallback_mode": "auto_capture",
+              "bounds": { "x": 3230, "y": 828, "width": 924, "height": 640, "fullscreen": false }
+            }"##,
+        )
+        .expect("write legacy json");
+
+        let loaded = SettingsStore::load(&path);
+        assert_eq!(loaded.blur_strength, 49);
+        assert_eq!(loaded.language, Language::Zh);
+        assert_eq!(loaded.linux_blur_mode, LinuxBlurMode::Standalone);
+        assert_eq!(loaded.bounds.width, 924);
     }
 
     #[test]
@@ -269,7 +298,7 @@ mod tests {
             opacity: f32::NAN,
             always_on_top: false,
             language: Language::Zh,
-            linux_fallback_mode: LinuxFallbackMode::ManualCapture,
+            linux_blur_mode: LinuxBlurMode::GnomeExtension,
             bounds: WindowBounds {
                 x: Some(-200),
                 y: Some(100),
@@ -309,6 +338,7 @@ mod tests {
             blur_strength: Some(88),
             tint_hex: Some("#bae6fd".to_string()),
             opacity: Some(0.01),
+            linux_blur_mode: Some(LinuxBlurMode::GnomeExtension),
             fullscreen: Some(true),
             ..Default::default()
         });
@@ -316,17 +346,19 @@ mod tests {
         assert_eq!(updated.blur_strength, 88);
         assert_eq!(updated.tint_hex, "#BAE6FD");
         assert!((updated.opacity - MIN_OPACITY).abs() < f32::EPSILON);
+        assert_eq!(updated.linux_blur_mode, LinuxBlurMode::GnomeExtension);
         assert!(updated.bounds.fullscreen);
         assert_eq!(updated.always_on_top, base.always_on_top);
     }
 
     #[test]
-    fn reset_appearance_preserves_window_bounds_and_language() {
+    fn reset_appearance_preserves_window_bounds_language_and_blur_mode() {
         let custom = AppSettings {
             blur_strength: 15,
             tint_hex: "#1E293B".to_string(),
             opacity: 0.9,
             language: Language::Zh,
+            linux_blur_mode: LinuxBlurMode::GnomeExtension,
             bounds: WindowBounds {
                 x: Some(320),
                 y: Some(180),
@@ -341,6 +373,7 @@ mod tests {
         assert_eq!(reset.blur_strength, DEFAULT_BLUR_STRENGTH);
         assert_eq!(reset.tint_hex, DEFAULT_TINT_HEX);
         assert_eq!(reset.language, Language::Zh);
+        assert_eq!(reset.linux_blur_mode, LinuxBlurMode::GnomeExtension);
         assert_eq!(reset.bounds.width, 640);
         assert_eq!(reset.bounds.height, 480);
         assert!(reset.bounds.fullscreen);
