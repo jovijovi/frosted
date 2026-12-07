@@ -228,6 +228,97 @@ pub fn blur_strength_to_windows_plan(
     }
 }
 
+pub const POST_SHOW_SUPPRESS_MS: u64 = 900;
+pub const MIN_AUTO_CAPTURE_COOLDOWN_MS: u64 = 1500;
+pub const AUTO_CAPTURE_DEBOUNCE_MS: u64 = 800;
+pub const RECT_JITTER_TOLERANCE_PX: i32 = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureTrigger {
+    Auto,
+    Manual,
+}
+
+#[derive(Debug, Default)]
+pub struct CaptureGate {
+    in_flight: bool,
+    generation: u64,
+    last_captured: Option<WindowRect>,
+    suppress_until_ms: u64,
+    last_finished_ms: Option<u64>,
+}
+
+fn rects_nearly_equal(a: WindowRect, b: WindowRect, tolerance: i32) -> bool {
+    (a.x - b.x).abs() <= tolerance
+        && (a.y - b.y).abs() <= tolerance
+        && (a.width as i64 - b.width as i64).abs() <= i64::from(tolerance)
+        && (a.height as i64 - b.height as i64).abs() <= i64::from(tolerance)
+}
+
+impl CaptureGate {
+    pub fn is_in_flight(&self) -> bool {
+        self.in_flight
+    }
+
+    pub fn is_suppressed(&self, now_ms: u64) -> bool {
+        self.in_flight || now_ms < self.suppress_until_ms
+    }
+
+    fn in_auto_cooldown(&self, now_ms: u64) -> bool {
+        self.last_finished_ms
+            .is_some_and(|t| now_ms < t.saturating_add(MIN_AUTO_CAPTURE_COOLDOWN_MS))
+    }
+
+    pub fn should_schedule_auto(&self, rect: WindowRect, now_ms: u64) -> bool {
+        if self.is_suppressed(now_ms) {
+            return false;
+        }
+        !self
+            .last_captured
+            .is_some_and(|prev| rects_nearly_equal(prev, rect, RECT_JITTER_TOLERANCE_PX))
+    }
+
+    pub fn try_begin(
+        &mut self,
+        rect: WindowRect,
+        trigger: CaptureTrigger,
+        now_ms: u64,
+    ) -> Option<u64> {
+        if self.in_flight {
+            return None;
+        }
+        if trigger == CaptureTrigger::Auto
+            && (!self.should_schedule_auto(rect, now_ms) || self.in_auto_cooldown(now_ms))
+        {
+            return None;
+        }
+        self.in_flight = true;
+        Some(self.generation)
+    }
+
+    pub fn is_current(&self, token: u64) -> bool {
+        self.generation == token
+    }
+
+    pub fn finish(&mut self, token: u64, captured: Option<WindowRect>, now_ms: u64) -> bool {
+        self.in_flight = false;
+        self.suppress_until_ms = now_ms.saturating_add(POST_SHOW_SUPPRESS_MS);
+        self.last_finished_ms = Some(now_ms);
+        if self.generation != token {
+            return false;
+        }
+        if let Some(rect) = captured {
+            self.last_captured = Some(rect);
+        }
+        true
+    }
+
+    pub fn clear_backdrop(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+        self.last_captured = None;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,6 +423,107 @@ mod tests {
         assert_eq!(crop.y, 0);
         assert_eq!(crop.width, 200);
         assert_eq!(crop.height, 130);
+    }
+
+    #[test]
+    fn capture_gate_breaks_post_show_configure_notify_loop_and_jitter() {
+        let mut gate = CaptureGate::default();
+        let initial = WindowRect {
+            x: 4019,
+            y: 1057,
+            width: 924,
+            height: 640,
+        };
+
+        let token = gate
+            .try_begin(initial, CaptureTrigger::Auto, 1000)
+            .expect("initial auto capture begins");
+        assert!(!gate.should_schedule_auto(initial, 1050));
+
+        // Capture finishes and window is re-shown at t=1500.
+        assert!(gate.finish(token, Some(initial), 1500));
+
+        // Late Mutter/XWayland ConfigureNotify arriving 250ms after show() must be suppressed.
+        let shifted = WindowRect {
+            x: 4035,
+            y: 1070,
+            width: 924,
+            height: 640,
+        };
+        assert!(!gate.should_schedule_auto(shifted, 1750));
+        assert!(gate.try_begin(shifted, CaptureTrigger::Auto, 1750).is_none());
+
+        // Even well after suppression/cooldown, identical or <=4px jittered rect must not re-capture.
+        let jittered = WindowRect {
+            x: 4021,
+            y: 1059,
+            width: 924,
+            height: 640,
+        };
+        assert!(!gate.should_schedule_auto(initial, 5000));
+        assert!(!gate.should_schedule_auto(jittered, 5000));
+        assert!(gate.try_begin(jittered, CaptureTrigger::Auto, 5000).is_none());
+
+        // A genuine move beyond jitter tolerance after cooldown is allowed.
+        let moved = WindowRect {
+            x: 3600,
+            y: 800,
+            width: 924,
+            height: 640,
+        };
+        assert!(gate.should_schedule_auto(moved, 5000));
+        assert!(gate.try_begin(moved, CaptureTrigger::Auto, 5000).is_some());
+    }
+
+    #[test]
+    fn capture_gate_enforces_auto_cooldown_while_allowing_manual_refresh() {
+        let mut gate = CaptureGate::default();
+        let rect_a = WindowRect {
+            x: 200,
+            y: 200,
+            width: 420,
+            height: 300,
+        };
+        let rect_b = WindowRect {
+            x: 800,
+            y: 500,
+            width: 420,
+            height: 300,
+        };
+
+        let token = gate
+            .try_begin(rect_a, CaptureTrigger::Auto, 1000)
+            .expect("first capture");
+        assert!(gate.finish(token, Some(rect_a), 1500));
+
+        // Auto capture is blocked during cooldown (1500ms after finish -> until 3000ms).
+        assert!(gate.try_begin(rect_b, CaptureTrigger::Auto, 2600).is_none());
+
+        // Explicit manual refresh on the same rect is still allowed immediately after finish.
+        assert!(gate.try_begin(rect_a, CaptureTrigger::Manual, 2600).is_some());
+    }
+
+    #[test]
+    fn capture_gate_invalidates_stale_inflight_capture_on_clear() {
+        let mut gate = CaptureGate::default();
+        let rect = WindowRect {
+            x: 100,
+            y: 100,
+            width: 420,
+            height: 300,
+        };
+
+        let stale_token = gate
+            .try_begin(rect, CaptureTrigger::Manual, 1000)
+            .expect("manual capture starts");
+
+        // User switches to FrostOnly while capture is in flight.
+        gate.clear_backdrop();
+        assert!(!gate.is_current(stale_token));
+
+        // Completing thread sees stale token and must not record last_captured.
+        assert!(!gate.finish(stale_token, Some(rect), 1400));
+        assert!(gate.should_schedule_auto(rect, 4000));
     }
 
     #[test]

@@ -17,7 +17,7 @@ A lightweight, cross-platform frameless frosted-glass desktop overlay built with
 - **Hybrid Cross-Platform Backdrop Blur**:
   - **macOS**: Continuous native CoreGraphics behind-window Gaussian blur (`CGSSetWindowBackgroundBlurRadius`, 0–64 px) with `NSVisualEffectView` fallback.
   - **Windows**: Native DWM Blur / Acrylic with dynamic tint composition.
-  - **Linux (AppImage)**: Automatically probes the active X11/XWayland compositor via `_NET_WM_CM_S{n}` (`KWin`, `picom`, `compton`) to enable native `_KDE_NET_WM_BLUR_BEHIND_REGION` blur; on desktops without native backdrop blur (such as Ubuntu GNOME 50 Wayland), uses XWayland positioning + debounced desktop-capture Gaussian blur fallback, plus manual refresh and pure-frost modes.
+  - **Linux (AppImage)**: Automatically probes the active X11/XWayland compositor via `_NET_WM_CM_S{n}` (`KWin`, `picom`, `compton`) to enable native `_KDE_NET_WM_BLUR_BEHIND_REGION` blur; on desktops without native backdrop blur (such as Ubuntu GNOME 50 Wayland), defaults to flash-free pure frosted-grain mode (`frost_only`), with one-click manual backdrop capture and loop-safe auto-capture available in the right-click settings panel.
 
 ## Development
 
