@@ -5,18 +5,25 @@ import { computeGlassVisuals } from "./shared/palette";
 import type { ResizeDirection, StateSnapshot } from "./shared/types";
 
 const surfaceEl = document.getElementById("glass-surface") as HTMLElement;
+const hazeEl = document.getElementById("haze-layer") as HTMLElement;
+const textureEl = document.getElementById("texture-layer") as HTMLElement;
 
 let currentSnapshot: StateSnapshot | null = null;
 
 function applyVisuals(snapshot: StateSnapshot): void {
   currentSnapshot = snapshot;
-  const visuals = computeGlassVisuals(snapshot.settings);
+  const visuals = computeGlassVisuals(snapshot.settings, snapshot.backdrop);
   const root = document.documentElement;
   root.style.setProperty("--glass-radius", `${visuals.cornerRadiusPx}px`);
   root.style.setProperty("--glass-tint", visuals.tintRgba);
-  root.style.setProperty("--glass-grain-opacity", `${visuals.grainOpacity}`);
+  root.style.setProperty("--glass-haze-opacity", `${visuals.hazeOpacity}`);
+  root.style.setProperty("--glass-texture-opacity", `${visuals.textureOpacity}`);
   root.style.setProperty("--glass-rim-highlight", visuals.rimHighlight);
   root.style.setProperty("--glass-rim-outer", visuals.rimOuter);
+
+  hazeEl.dataset.tone = visuals.tone;
+  textureEl.dataset.texture = visuals.texture;
+  textureEl.dataset.tone = visuals.tone;
 
   surfaceEl.classList.toggle("is-fullscreen", snapshot.settings.bounds.fullscreen);
 }
@@ -29,7 +36,6 @@ function bindWindowInteractions(): void {
     const target = event.target as HTMLElement | null;
     if (target?.dataset.resize) return;
 
-    void invoke("close_settings_popover");
     void currentWin.startDragging();
   });
 
@@ -38,7 +44,6 @@ function bindWindowInteractions(): void {
     handle.addEventListener("mousedown", (event: MouseEvent) => {
       if (event.button !== 0) return;
       event.stopPropagation();
-      void invoke("close_settings_popover");
       const direction = handle.dataset.resize as ResizeDirection | undefined;
       if (direction) {
         void currentWin.startResizeDragging(direction);
@@ -46,12 +51,9 @@ function bindWindowInteractions(): void {
     });
   });
 
+  // Suppress default WebView context menu; all options live in the system tray menu.
   window.addEventListener("contextmenu", (event: MouseEvent) => {
     event.preventDefault();
-    void invoke("open_settings_popover", {
-      cursorX: event.clientX,
-      cursorY: event.clientY,
-    });
   });
 
   window.addEventListener("keydown", (event: KeyboardEvent) => {

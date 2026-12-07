@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   computeGlassVisuals,
+  FROST_TEXTURES,
   hexToRgb,
   hslToHex,
+  isCompositorBlurActive,
   normalizeHex,
   PRESET_SWATCHES,
   rgbToHsl,
 } from "./palette";
-import type { AppSettings } from "./types";
+import type { AppSettings, BackdropInfo } from "./types";
 
 function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
   return {
     blur_strength: 65,
     tint_hex: "#F8FAFC",
     opacity: 0.52,
+    texture: "sandblasted",
     always_on_top: true,
     language: "auto",
     linux_blur_mode: "standalone",
@@ -24,6 +27,16 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
       height: 300,
       fullscreen: false,
     },
+    ...overrides,
+  };
+}
+
+function makeBackdrop(overrides: Partial<BackdropInfo> = {}): BackdropInfo {
+  return {
+    has_native_compositor_blur: false,
+    supports_gnome_extension: true,
+    gnome_extension_state: "not_installed",
+    strategy: "gnome_shell_host",
     ...overrides,
   };
 }
@@ -49,41 +62,125 @@ describe("palette color normalization and conversions", () => {
     expect(Math.abs(rgbBack.b - glacier.b)).toBeLessThanOrEqual(4);
   });
 
-  it("provides 6 distinct curated preset swatches", () => {
+  it("provides 6 distinct curated preset swatches and 6 frost textures", () => {
     expect(PRESET_SWATCHES).toHaveLength(6);
-    const uniqueHex = new Set(PRESET_SWATCHES.map((s) => s.hex));
-    expect(uniqueHex.size).toBe(6);
+    expect(new Set(PRESET_SWATCHES.map((s) => s.hex)).size).toBe(6);
+
+    expect(FROST_TEXTURES).toHaveLength(6);
+    expect(new Set(FROST_TEXTURES.map((t) => t.id)).size).toBe(6);
+  });
+});
+
+describe("isCompositorBlurActive", () => {
+  it("recognizes native compositor blur and active GNOME extension mode", () => {
+    expect(
+      isCompositorBlurActive(
+        { linux_blur_mode: "standalone" },
+        makeBackdrop({ has_native_compositor_blur: true, supports_gnome_extension: false }),
+      ),
+    ).toBe(true);
+
+    expect(
+      isCompositorBlurActive(
+        { linux_blur_mode: "gnome_extension" },
+        makeBackdrop({ gnome_extension_state: "not_installed" }),
+      ),
+    ).toBe(false);
+
+    expect(
+      isCompositorBlurActive(
+        { linux_blur_mode: "standalone" },
+        makeBackdrop({ gnome_extension_state: "active" }),
+      ),
+    ).toBe(false);
+
+    expect(
+      isCompositorBlurActive(
+        { linux_blur_mode: "gnome_extension" },
+        makeBackdrop({ gnome_extension_state: "active" }),
+      ),
+    ).toBe(true);
   });
 });
 
 describe("computeGlassVisuals", () => {
-  it("removes corner radius in fullscreen and disables grain at zero blur", () => {
+  it("removes corner radius in fullscreen and disables haze/texture at zero blur", () => {
     const visuals = computeGlassVisuals(
       makeSettings({
         blur_strength: 0,
         bounds: { x: 0, y: 0, width: 1920, height: 1080, fullscreen: true },
       }),
+      makeBackdrop(),
     );
 
     expect(visuals.cornerRadiusPx).toBe(0);
-    expect(visuals.grainOpacity).toBe(0);
+    expect(visuals.hazeOpacity).toBe(0);
+    expect(visuals.textureOpacity).toBe(0);
+    expect(visuals.effectiveAlpha).toBe(0.52);
   });
 
-  it("produces accurate tint rgba and scales grain with blur strength", () => {
-    const low = computeGlassVisuals(makeSettings({ blur_strength: 10, opacity: 0.6 }));
-    const high = computeGlassVisuals(makeSettings({ blur_strength: 95, opacity: 0.6 }));
+  it("preserves exact tint opacity when compositor blur is active and boosts frost veil when standalone", () => {
+    const nativeBackdrop = makeBackdrop({
+      has_native_compositor_blur: true,
+      supports_gnome_extension: false,
+    });
+    const standaloneBackdrop = makeBackdrop({
+      has_native_compositor_blur: false,
+      gnome_extension_state: "not_installed",
+    });
 
-    expect(low.tintRgba).toBe("rgba(248, 250, 252, 0.600)");
-    expect(high.grainOpacity).toBeGreaterThan(low.grainOpacity);
-    expect(high.cornerRadiusPx).toBe(12);
+    const nativeVis = computeGlassVisuals(
+      makeSettings({ blur_strength: 80, opacity: 0.5 }),
+      nativeBackdrop,
+    );
+    const standaloneZero = computeGlassVisuals(
+      makeSettings({ blur_strength: 0, opacity: 1.0 }),
+      standaloneBackdrop,
+    );
+    const standaloneTiny = computeGlassVisuals(
+      makeSettings({ blur_strength: 1, opacity: 0.5 }),
+      standaloneBackdrop,
+    );
+    const standaloneLow = computeGlassVisuals(
+      makeSettings({ blur_strength: 10, opacity: 0.5 }),
+      standaloneBackdrop,
+    );
+    const standaloneHigh = computeGlassVisuals(
+      makeSettings({ blur_strength: 100, opacity: 0.5 }),
+      standaloneBackdrop,
+    );
+
+    expect(nativeVis.tintRgba).toBe("rgba(248, 250, 252, 0.500)");
+    expect(nativeVis.compositorBlurActive).toBe(true);
+
+    // Never clamp 96-100% opacity downward in standalone mode.
+    expect(standaloneZero.effectiveAlpha).toBe(1);
+    // Smooth 0% -> 1% ramp without abrupt pop.
+    expect(standaloneTiny.textureOpacity).toBeLessThan(0.12);
+    expect(standaloneTiny.hazeOpacity).toBeLessThan(0.08);
+
+    expect(standaloneHigh.compositorBlurActive).toBe(false);
+    expect(standaloneHigh.effectiveAlpha).toBeGreaterThan(standaloneLow.effectiveAlpha);
+    expect(standaloneHigh.hazeOpacity).toBeGreaterThan(standaloneLow.hazeOpacity);
+    expect(standaloneHigh.textureOpacity).toBeGreaterThan(standaloneLow.textureOpacity);
+    expect(standaloneHigh.cornerRadiusPx).toBe(12);
   });
 
-  it("adapts optical rim contrast for dark frosted tints", () => {
-    const darkVisuals = computeGlassVisuals(makeSettings({ tint_hex: "#1E293B" }));
-    const lightVisuals = computeGlassVisuals(makeSettings({ tint_hex: "#F8FAFC" }));
+  it("adapts optical rim contrast and tone for dark frosted tints and preserves texture selection", () => {
+    const darkVisuals = computeGlassVisuals(
+      makeSettings({ tint_hex: "#1E293B", texture: "reeded" }),
+    );
+    const lightVisuals = computeGlassVisuals(
+      makeSettings({ tint_hex: "#F8FAFC", texture: "privacy_grid" }),
+    );
 
     expect(darkVisuals.isDarkTint).toBe(true);
+    expect(darkVisuals.tone).toBe("dark");
+    expect(darkVisuals.texture).toBe("reeded");
+
     expect(lightVisuals.isDarkTint).toBe(false);
+    expect(lightVisuals.tone).toBe("light");
+    expect(lightVisuals.texture).toBe("privacy_grid");
     expect(darkVisuals.rimHighlight).not.toBe(lightVisuals.rimHighlight);
   });
 });
