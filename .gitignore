@@ -1,0 +1,21 @@
+# Dependencies & builds
+node_modules/
+dist/
+target/
+src-tauri/target/
+src-tauri/gen/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & temp
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.env
+.env.*
