@@ -8,6 +8,8 @@ use crate::backdrop::{
     BackdropInfo, PlatformBackdropContext,
 };
 #[cfg(target_os = "linux")]
+use crate::backdrop::gnome_ext::GnomeExtensionProbe;
+#[cfg(target_os = "linux")]
 use crate::backdrop::policy::GnomeExtensionState;
 use crate::config::{
     resolve_language, AppSettings, ResolvedLanguage, SettingsPatch, SettingsStore,
@@ -199,11 +201,9 @@ fn refresh_gnome_ext_state(state: &AppState) -> bool {
         return false;
     }
     // Probe outside the mutex so D-Bus / subprocess I/O never blocks lock holders.
-    let ext_state = crate::backdrop::gnome_ext::probe_extension_state();
+    let probe = crate::backdrop::gnome_ext::probe_extension();
     let mut ctx = state.backdrop_ctx.lock().expect("backdrop ctx lock");
-    let changed = ctx.info.gnome_extension_state != ext_state;
-    ctx.info.gnome_extension_state = ext_state;
-    changed
+    ctx.info.apply_gnome_probe(probe)
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -296,12 +296,12 @@ fn set_fullscreen_state(app: &AppHandle, state: &AppState, next_fs: bool) -> Sta
 fn finalize_gnome_extension_change(
     app: &AppHandle,
     state: &AppState,
-    ext_state: GnomeExtensionState,
+    probe: GnomeExtensionProbe,
     blur_mode: LinuxBlurMode,
 ) -> StateSnapshot {
     {
         let mut ctx = state.backdrop_ctx.lock().expect("backdrop ctx lock");
-        ctx.info.gnome_extension_state = ext_state;
+        ctx.info.apply_gnome_probe(probe);
     }
     let next_settings = {
         let mut guard = state.settings.lock().expect("settings lock");
@@ -580,8 +580,8 @@ pub fn run(mut backdrop_ctx: PlatformBackdropContext) {
                 && initial_settings.linux_blur_mode == LinuxBlurMode::GnomeExtension
                 && backdrop_ctx.info.gnome_extension_state == GnomeExtensionState::InstalledDisabled
             {
-                backdrop_ctx.info.gnome_extension_state =
-                    crate::backdrop::gnome_ext::try_enable_if_installed_disabled();
+                let probe = crate::backdrop::gnome_ext::try_enable_if_installed_disabled();
+                backdrop_ctx.info.apply_gnome_probe(probe);
             }
 
             let app_state = AppState {

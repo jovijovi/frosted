@@ -14,11 +14,20 @@ use std::sync::OnceLock;
 #[cfg(target_os = "linux")]
 pub const EXTENSION_UUID: &str = "frosted-blur@jovijovi";
 #[cfg(target_os = "linux")]
+pub const EMBEDDED_EXTENSION_VERSION: u32 = 2;
+#[cfg(target_os = "linux")]
 const DBUS_DEST: &str = "io.github.jovijovi.Frosted.GnomeBlur";
 #[cfg(target_os = "linux")]
 const DBUS_PATH: &str = "/io/github/jovijovi/Frosted/GnomeBlur";
 #[cfg(target_os = "linux")]
 const DBUS_IFACE: &str = "io.github.jovijovi.Frosted.GnomeBlur";
+
+#[cfg(target_os = "linux")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeExtensionProbe {
+    pub state: GnomeExtensionState,
+    pub update_available: bool,
+}
 
 #[cfg(target_os = "linux")]
 const EMBEDDED_METADATA_JSON: &str = include_str!("../../gnome-extension/metadata.json");
@@ -72,6 +81,67 @@ pub fn uninstall_extension_files(data_home: &Path) -> Result<(), String> {
 pub fn is_extension_installed_on_disk(data_home: &Path) -> bool {
     let dir = extension_dir(data_home);
     dir.join("metadata.json").is_file() && dir.join("extension.js").is_file()
+}
+
+#[cfg(target_os = "linux")]
+pub fn is_extension_on_disk_current(data_home: &Path) -> bool {
+    let dir = extension_dir(data_home);
+    let Ok(meta) = fs::read_to_string(dir.join("metadata.json")) else {
+        return false;
+    };
+    let Ok(js) = fs::read_to_string(dir.join("extension.js")) else {
+        return false;
+    };
+    meta == EMBEDDED_METADATA_JSON && js == EMBEDDED_EXTENSION_JS
+}
+
+#[cfg(target_os = "linux")]
+pub fn classify_extension_probe(
+    running_version: Option<u32>,
+    installed_on_disk: bool,
+    disk_matches_embedded: bool,
+    gnome_shell_knows: bool,
+) -> GnomeExtensionProbe {
+    if let Some(version) = running_version {
+        if version >= EMBEDDED_EXTENSION_VERSION {
+            // Never offer an update (or downgrade) when the running extension is already at or
+            // newer than our embedded version.
+            return GnomeExtensionProbe {
+                state: GnomeExtensionState::Active,
+                update_available: false,
+            };
+        }
+        // Running an older in-memory extension (e.g. v1): blur is still live in GNOME Shell.
+        // Once disk has the updated files, keep compositor blur active via ActiveNeedsRelogin
+        // so the UI avoids stacking Standalone haze over live v1 blur while prompting relogin.
+        if disk_matches_embedded {
+            return GnomeExtensionProbe {
+                state: GnomeExtensionState::ActiveNeedsRelogin,
+                update_available: false,
+            };
+        }
+        return GnomeExtensionProbe {
+            state: GnomeExtensionState::Active,
+            update_available: true,
+        };
+    }
+
+    if !installed_on_disk {
+        return GnomeExtensionProbe {
+            state: GnomeExtensionState::NotInstalled,
+            update_available: false,
+        };
+    }
+
+    let state = if gnome_shell_knows {
+        GnomeExtensionState::InstalledDisabled
+    } else {
+        GnomeExtensionState::InstalledNeedsRelogin
+    };
+    GnomeExtensionProbe {
+        state,
+        update_available: !disk_matches_embedded,
+    }
 }
 
 /// Pure helper updating a GNOME GSettings `as` array string (e.g. `['a', 'b']` or `@as []`)
@@ -144,8 +214,8 @@ where
 }
 
 #[cfg(target_os = "linux")]
-pub fn dbus_ping_active() -> bool {
-    let active = run_dbus_future(async {
+pub fn dbus_probe_running_version() -> Option<u32> {
+    let version = run_dbus_future(async {
         let conn = zbus::Connection::session()
             .await
             .map_err(|e| e.to_string())?;
@@ -156,13 +226,23 @@ pub fn dbus_ping_active() -> bool {
             .call("GetStatus", &())
             .await
             .map_err(|e| e.to_string())?;
-        Ok(())
+        // Older v1 extensions did not export GetVersion; only treat UnknownMethod as v1.
+        let running_ver: u32 = match proxy.call::<_, _, u32>("GetVersion", &()).await {
+            Ok(v) => v,
+            Err(zbus::Error::MethodError(ref name, _, _))
+                if name.as_str() == "org.freedesktop.DBus.Error.UnknownMethod" =>
+            {
+                1
+            }
+            Err(err) => return Err(err.to_string()),
+        };
+        Ok(running_ver)
     })
-    .is_ok();
-    if active {
+    .ok();
+    if version.is_some() {
         GNOME_EXT_TOUCHED.store(true, Ordering::SeqCst);
     }
-    active
+    version
 }
 
 #[cfg(target_os = "linux")]
@@ -264,40 +344,38 @@ fn gnome_shell_knows_extension() -> bool {
 }
 
 #[cfg(target_os = "linux")]
-pub fn probe_extension_state() -> GnomeExtensionState {
-    if dbus_ping_active() {
-        return GnomeExtensionState::Active;
-    }
+pub fn probe_extension() -> GnomeExtensionProbe {
+    let running_version = dbus_probe_running_version();
     let Some(data_home) = default_data_home() else {
-        return GnomeExtensionState::NotInstalled;
+        return classify_extension_probe(running_version, false, false, false);
     };
-    if !is_extension_installed_on_disk(&data_home) {
-        return GnomeExtensionState::NotInstalled;
-    }
-    if gnome_shell_knows_extension() {
-        GnomeExtensionState::InstalledDisabled
+    let installed_on_disk = is_extension_installed_on_disk(&data_home);
+    let disk_current = installed_on_disk && is_extension_on_disk_current(&data_home);
+    let gnome_knows = if running_version.is_none() && installed_on_disk {
+        gnome_shell_knows_extension()
     } else {
-        GnomeExtensionState::InstalledNeedsRelogin
-    }
+        running_version.is_some()
+    };
+    classify_extension_probe(running_version, installed_on_disk, disk_current, gnome_knows)
 }
 
 /// Best-effort startup activation if the user already selected `GnomeExtension` mode
 /// and just logged back in after installing.
 #[cfg(target_os = "linux")]
-pub fn try_enable_if_installed_disabled() -> GnomeExtensionState {
-    let state = probe_extension_state();
-    if state == GnomeExtensionState::InstalledDisabled {
+pub fn try_enable_if_installed_disabled() -> GnomeExtensionProbe {
+    let probe = probe_extension();
+    if probe.state == GnomeExtensionState::InstalledDisabled {
         let _ = Command::new("gnome-extensions")
             .args(["enable", EXTENSION_UUID])
             .output();
         std::thread::sleep(std::time::Duration::from_millis(120));
-        return probe_extension_state();
+        return probe_extension();
     }
-    state
+    probe
 }
 
 #[cfg(target_os = "linux")]
-pub fn install_and_enable() -> Result<GnomeExtensionState, String> {
+pub fn install_and_enable() -> Result<GnomeExtensionProbe, String> {
     let data_home =
         default_data_home().ok_or_else(|| "cannot resolve XDG_DATA_HOME / HOME".to_string())?;
     install_extension_files(&data_home)?;
@@ -314,11 +392,11 @@ pub fn install_and_enable() -> Result<GnomeExtensionState, String> {
     }
 
     std::thread::sleep(std::time::Duration::from_millis(120));
-    Ok(probe_extension_state())
+    Ok(probe_extension())
 }
 
 #[cfg(target_os = "linux")]
-pub fn uninstall_and_disable() -> Result<GnomeExtensionState, String> {
+pub fn uninstall_and_disable() -> Result<GnomeExtensionProbe, String> {
     if GNOME_EXT_TOUCHED.swap(false, Ordering::SeqCst) {
         set_blur_sync(0, 0, false);
     }
@@ -331,7 +409,10 @@ pub fn uninstall_and_disable() -> Result<GnomeExtensionState, String> {
         uninstall_extension_files(&data_home)?;
     }
 
-    Ok(GnomeExtensionState::NotInstalled)
+    Ok(GnomeExtensionProbe {
+        state: GnomeExtensionState::NotInstalled,
+        update_available: false,
+    })
 }
 
 #[cfg(all(test, target_os = "linux"))]
@@ -346,19 +427,74 @@ mod tests {
 
         let installed_dir = install_extension_files(dir.path()).expect("install extension");
         assert!(is_extension_installed_on_disk(dir.path()));
+        assert!(is_extension_on_disk_current(dir.path()));
         let metadata = fs::read_to_string(installed_dir.join("metadata.json")).expect("read meta");
         assert!(metadata.contains(EXTENSION_UUID));
         assert!(metadata.contains("\"50\""));
+        assert!(metadata.contains(&format!("\"version\": {EMBEDDED_EXTENSION_VERSION}")));
 
         let js = fs::read_to_string(installed_dir.join("extension.js")).expect("read js");
+        assert!(js.contains(&format!(
+            "const EXTENSION_VERSION = {EMBEDDED_EXTENSION_VERSION};"
+        )));
         assert!(js.contains("Shell.BlurEffect"));
         assert!(js.contains("Shell.BlurMode.BACKGROUND"));
         assert!(js.contains("io.github.jovijovi.Frosted.GnomeBlur"));
         assert!(js.contains("effect.sigma"));
+        assert!(js.contains("GetVersion"));
+        assert!(js.contains("'damaged'"));
+        assert!(js.contains("queue_repaint"));
+
+        fs::write(installed_dir.join("extension.js"), "// old v1").expect("downgrade disk file");
+        assert!(!is_extension_on_disk_current(dir.path()));
 
         uninstall_extension_files(dir.path()).expect("uninstall extension");
         assert!(!is_extension_installed_on_disk(dir.path()));
         assert!(!installed_dir.exists());
+    }
+
+    #[test]
+    fn classifies_running_outdated_and_updated_extension_states() {
+        // v1 running & v1 on disk -> Active with update_available
+        assert_eq!(
+            classify_extension_probe(Some(1), true, false, true),
+            GnomeExtensionProbe {
+                state: GnomeExtensionState::Active,
+                update_available: true,
+            }
+        );
+        // v1 still running in GNOME Shell memory after user wrote v2 to disk -> ActiveNeedsRelogin
+        assert_eq!(
+            classify_extension_probe(Some(1), true, true, true),
+            GnomeExtensionProbe {
+                state: GnomeExtensionState::ActiveNeedsRelogin,
+                update_available: false,
+            }
+        );
+        // v2 running & v2 on disk -> Active, up to date
+        assert_eq!(
+            classify_extension_probe(Some(EMBEDDED_EXTENSION_VERSION), true, true, true),
+            GnomeExtensionProbe {
+                state: GnomeExtensionState::Active,
+                update_available: false,
+            }
+        );
+        // Newer v3 running -> Active, never offers a downgrade update
+        assert_eq!(
+            classify_extension_probe(Some(EMBEDDED_EXTENSION_VERSION + 1), true, false, true),
+            GnomeExtensionProbe {
+                state: GnomeExtensionState::Active,
+                update_available: false,
+            }
+        );
+        // Not installed
+        assert_eq!(
+            classify_extension_probe(None, false, false, false),
+            GnomeExtensionProbe {
+                state: GnomeExtensionState::NotInstalled,
+                update_available: false,
+            }
+        );
     }
 
     #[test]

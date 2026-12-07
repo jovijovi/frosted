@@ -24,6 +24,7 @@ pub enum GnomeExtensionState {
     InstalledNeedsRelogin,
     InstalledDisabled,
     Active,
+    ActiveNeedsRelogin,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

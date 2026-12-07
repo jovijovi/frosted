@@ -19,7 +19,8 @@ export type GnomeExtensionState =
   | "not_installed"
   | "installed_needs_relogin"
   | "installed_disabled"
-  | "active";
+  | "active"
+  | "active_needs_relogin";
 
 export interface WindowBounds {
   x: number | null;
@@ -55,6 +56,7 @@ export interface BackdropInfo {
   has_native_compositor_blur: boolean;
   supports_gnome_extension: boolean;
   gnome_extension_state: GnomeExtensionState;
+  gnome_extension_update_available: boolean;
   strategy: string;
 }
 

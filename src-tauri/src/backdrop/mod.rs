@@ -15,7 +15,19 @@ pub struct BackdropInfo {
     pub has_native_compositor_blur: bool,
     pub supports_gnome_extension: bool,
     pub gnome_extension_state: GnomeExtensionState,
+    pub gnome_extension_update_available: bool,
     pub strategy: BackdropStrategy,
+}
+
+impl BackdropInfo {
+    #[cfg(target_os = "linux")]
+    pub fn apply_gnome_probe(&mut self, probe: gnome_ext::GnomeExtensionProbe) -> bool {
+        let changed = self.gnome_extension_state != probe.state
+            || self.gnome_extension_update_available != probe.update_available;
+        self.gnome_extension_state = probe.state;
+        self.gnome_extension_update_available = probe.update_available;
+        changed
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +53,7 @@ impl PlatformBackdropContext {
                 has_native_compositor_blur: has_native,
                 supports_gnome_extension: probe.strategy == LinuxBackdropStrategy::GnomeShellHost,
                 gnome_extension_state: probe.gnome_extension_state,
+                gnome_extension_update_available: probe.gnome_extension_update_available,
                 strategy: BackdropStrategy::from(probe.strategy),
             },
             linux_strategy: probe.strategy,
@@ -54,6 +67,7 @@ impl PlatformBackdropContext {
                 has_native_compositor_blur: true,
                 supports_gnome_extension: false,
                 gnome_extension_state: GnomeExtensionState::NotInstalled,
+                gnome_extension_update_available: false,
                 strategy: BackdropStrategy::Native,
             },
         }

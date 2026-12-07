@@ -4,6 +4,8 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
+const EXTENSION_VERSION = 2;
+
 const DBUS_IFACE_XML = `
 <node>
   <interface name="io.github.jovijovi.Frosted.GnomeBlur">
@@ -15,6 +17,9 @@ const DBUS_IFACE_XML = `
     <method name="GetStatus">
       <arg type="b" direction="out" name="active"/>
       <arg type="u" direction="out" name="radius"/>
+    </method>
+    <method name="GetVersion">
+      <arg type="u" direction="out" name="version"/>
     </method>
   </interface>
 </node>
@@ -45,14 +50,54 @@ function setBlurEffectStrength(effect, radius) {
         effect.sigma = radius;
 }
 
+function getWindowBounds(actor) {
+    if (!actor || actor.is_destroyed?.())
+        return null;
+    const win = actor.meta_window;
+    if (win) {
+        // Buffer rect includes CSD shadows and borders so nearby shadow updates are caught.
+        const rect = win.get_buffer_rect?.() ?? win.get_frame_rect?.();
+        if (rect && rect.width > 0 && rect.height > 0)
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    }
+    try {
+        const [x, y] = actor.get_transformed_position();
+        const [width, height] = actor.get_transformed_size();
+        if (width > 0 && height > 0)
+            return { x, y, width, height };
+    } catch {
+        // Actor is being torn down.
+    }
+    return null;
+}
+
+function isActorVisuallyPresent(actor) {
+    if (!actor || actor.is_destroyed?.() || !actor.visible)
+        return false;
+    return !(actor.meta_window?.minimized);
+}
+
+function rectsOverlap(a, b, pad = 0) {
+    if (!a || !b)
+        return false;
+    return (
+        a.x < b.x + b.width + pad &&
+        a.x + a.width > b.x - pad &&
+        a.y < b.y + b.height + pad &&
+        a.y + a.height > b.y - pad
+    );
+}
+
 export default class FrostedBlurExtension extends Extension {
     enable() {
         this._radius = 78;
         this._cornerRadius = 12;
         // Start inactive until Frosted explicitly enables blur via SetBlur(..., true),
-        // ensuring Standalone mode stays unblurred even when the extension is installed.
+        // ensuring Standalone mode stays unblurred and incurs zero desktop signal overhead.
         this._enabled = false;
         this._tracked = new Map();
+        this._watchedWindows = new Map();
+        this._activeSignalConnections = [];
         this._pendingTitleWatchers = new Map();
         this._signalConnections = [];
         this._dbus = null;
@@ -74,18 +119,30 @@ export default class FrostedBlurExtension extends Extension {
 
         this._connectSignal(global.window_manager, 'map', (_wm, actor) => {
             this._inspectActor(actor);
+            if (this._isBlurWatchActive()) {
+                this._watchWindowActor(actor);
+                this._onWindowActivity(actor, false);
+            }
         });
         this._connectSignal(global.display, 'window-created', (_display, win) => {
             const actor = win.get_compositor_private();
-            if (actor)
+            if (actor) {
                 this._inspectActor(actor);
+                if (this._isBlurWatchActive())
+                    this._watchWindowActor(actor);
+            }
         });
         this._connectSignal(global.display, 'restacked', () => {
-            this._scheduleAllZOrderSync();
+            for (const entry of this._tracked.values()) {
+                this._syncZOrder(entry);
+                this._queueEntryRepaint(entry);
+            }
         });
     }
 
     disable() {
+        this._teardownActiveWatchers();
+
         for (const [target, id] of this._signalConnections) {
             try {
                 target.disconnect(id);
@@ -123,15 +180,191 @@ export default class FrostedBlurExtension extends Extension {
 
         for (const entry of this._tracked.values())
             this._applyBlurProps(entry);
+
+        this._syncActiveWatchers();
     }
 
     GetStatus() {
         return new GLib.Variant('(bu)', [this._enabled, this._radius]);
     }
 
+    GetVersion() {
+        return new GLib.Variant('(u)', [EXTENSION_VERSION]);
+    }
+
     _connectSignal(target, signal, callback) {
         const id = target.connect(signal, callback);
         this._signalConnections.push([target, id]);
+    }
+
+    _isBlurWatchActive() {
+        return this._enabled && this._radius > 0 && this._tracked.size > 0;
+    }
+
+    /**
+     * Attaches desktop-wide window damage/geometry listeners only while Frosted blur is
+     * actively running. Detaching them when Frosted is closed or in Standalone mode keeps
+     * idle desktop signal overhead at zero.
+     */
+    _syncActiveWatchers() {
+        if (!this._isBlurWatchActive()) {
+            this._teardownActiveWatchers();
+            return;
+        }
+
+        if (this._activeSignalConnections.length === 0) {
+            const focusId = global.display.connect('notify::focus-window', () => {
+                this._queueAllBackdropRepaints();
+            });
+            const afterUpdateId = global.stage.connect('after-update', () => {
+                for (const entry of this._tracked.values())
+                    entry.repaintQueued = false;
+            });
+            this._activeSignalConnections.push([global.display, focusId]);
+            this._activeSignalConnections.push([global.stage, afterUpdateId]);
+        }
+
+        for (const actor of global.get_window_actors())
+            this._watchWindowActor(actor);
+    }
+
+    _teardownActiveWatchers() {
+        for (const [target, id] of this._activeSignalConnections) {
+            try {
+                target.disconnect(id);
+            } catch {
+                // Already disposed.
+            }
+        }
+        this._activeSignalConnections = [];
+
+        for (const actor of [...this._watchedWindows.keys()])
+            this._unwatchWindowActor(actor, false);
+        this._watchedWindows.clear();
+    }
+
+    /**
+     * Watches every window actor while blur is active so partial damage clips (cursor blinks,
+     * scrolling panes, hover states, focus rings, window moves/resizes, or Frosted's own
+     * WebView repaints) synchronously expand the upcoming frame's redraw clip to the full
+     * Frosted backdrop rect. Without this, Shell.BlurEffect(BACKGROUND) blits stale
+     * Frosted-overlaid pixels outside the partial damage rect and stamps faint ghost borders.
+     */
+    _watchWindowActor(actor) {
+        if (!actor || actor.is_destroyed?.() || this._watchedWindows.has(actor))
+            return;
+
+        const signals = [];
+        const record = {
+            signals,
+            lastBounds: isActorVisuallyPresent(actor) ? getWindowBounds(actor) : null,
+        };
+
+        signals.push([actor, actor.connect('damaged', () => {
+            this._onWindowActivity(actor, true);
+        })]);
+        signals.push([actor, actor.connect('notify::visible', () => {
+            this._onWindowActivity(actor, false);
+        })]);
+        signals.push([actor, actor.connect('destroy', () => {
+            this._unwatchWindowActor(actor, true);
+        })]);
+
+        const win = actor.meta_window;
+        if (win) {
+            const onGeomChange = () => this._onWindowActivity(actor, false);
+            signals.push([win, win.connect('position-changed', onGeomChange)]);
+            signals.push([win, win.connect('size-changed', onGeomChange)]);
+            signals.push([win, win.connect('notify::minimized', onGeomChange)]);
+        }
+
+        this._watchedWindows.set(actor, record);
+    }
+
+    _unwatchWindowActor(actor, repaintOverlapping) {
+        const record = this._watchedWindows.get(actor);
+        if (!record)
+            return;
+        this._watchedWindows.delete(actor);
+
+        for (const [target, id] of record.signals) {
+            try {
+                target.disconnect(id);
+            } catch {
+                // Already disposed.
+            }
+        }
+
+        if (repaintOverlapping && record.lastBounds && this._isBlurWatchActive())
+            this._queueOverlappingRepaints(record.lastBounds, null);
+    }
+
+    _onWindowActivity(srcActor, ignoreIfHidden) {
+        if (!this._isBlurWatchActive() || !srcActor || srcActor.is_destroyed?.())
+            return;
+
+        const record = this._watchedWindows.get(srcActor);
+        const prevBounds = record?.lastBounds ?? null;
+        const present = isActorVisuallyPresent(srcActor);
+
+        if (ignoreIfHidden && !present) {
+            // Skip damage bursts from windows hidden on other workspaces or minimized.
+            if (record)
+                record.lastBounds = null;
+            return;
+        }
+
+        const nextBounds = present ? getWindowBounds(srcActor) : null;
+        if (record)
+            record.lastBounds = nextBounds;
+
+        for (const entry of this._tracked.values()) {
+            if (!entry.backdrop.visible || entry.repaintQueued)
+                continue;
+
+            if (srcActor === entry.actor) {
+                this._queueEntryRepaint(entry);
+                continue;
+            }
+
+            const backdropRect = entry.win.get_frame_rect();
+            // Repaint if either the previous or current bounds intersect F + radius so a
+            // window snapping/shrinking/hiding out of Frosted also heals its old footprint.
+            if (
+                rectsOverlap(prevBounds, backdropRect, this._radius) ||
+                rectsOverlap(nextBounds, backdropRect, this._radius)
+            ) {
+                this._queueEntryRepaint(entry);
+            }
+        }
+    }
+
+    _queueOverlappingRepaints(boundsA, boundsB) {
+        for (const entry of this._tracked.values()) {
+            if (!entry.backdrop.visible || entry.repaintQueued)
+                continue;
+            const backdropRect = entry.win.get_frame_rect();
+            if (
+                rectsOverlap(boundsA, backdropRect, this._radius) ||
+                rectsOverlap(boundsB, backdropRect, this._radius)
+            ) {
+                this._queueEntryRepaint(entry);
+            }
+        }
+    }
+
+    _queueEntryRepaint(entry) {
+        if (!entry.backdrop.visible || entry.repaintQueued)
+            return;
+        entry.repaintQueued = true;
+        entry.effect.queue_repaint();
+    }
+
+    _queueAllBackdropRepaints() {
+        if (!this._isBlurWatchActive())
+            return;
+        for (const entry of this._tracked.values())
+            this._queueEntryRepaint(entry);
     }
 
     _inspectActor(actor) {
@@ -207,6 +440,7 @@ export default class FrostedBlurExtension extends Extension {
             effect,
             signals: [],
             idleId: 0,
+            repaintQueued: false,
         };
 
         const scheduleSync = () => this._scheduleEntrySync(entry);
@@ -226,6 +460,7 @@ export default class FrostedBlurExtension extends Extension {
 
         this._tracked.set(actor, entry);
         this._applyBlurProps(entry);
+        this._syncActiveWatchers();
     }
 
     _untrackActor(actor) {
@@ -250,6 +485,8 @@ export default class FrostedBlurExtension extends Extension {
         } catch {
             // Already destroyed.
         }
+
+        this._syncActiveWatchers();
     }
 
     _scheduleEntrySync(entry) {
@@ -261,11 +498,6 @@ export default class FrostedBlurExtension extends Extension {
                 this._syncEntry(entry);
             return GLib.SOURCE_REMOVE;
         });
-    }
-
-    _scheduleAllZOrderSync() {
-        for (const entry of this._tracked.values())
-            this._scheduleEntrySync(entry);
     }
 
     _applyBlurProps(entry) {
@@ -296,6 +528,8 @@ export default class FrostedBlurExtension extends Extension {
         backdrop.set_position(rect.x, rect.y);
         backdrop.set_size(rect.width, rect.height);
         this._syncZOrder(entry);
+        entry.repaintQueued = false;
+        this._queueEntryRepaint(entry);
     }
 
     _syncZOrder(entry) {
