@@ -27,8 +27,8 @@ use tauri::{
 
 const EVENT_SETTINGS_CHANGED: &str = "frosted://settings-changed";
 const SETTINGS_LOGICAL_WIDTH: f64 = 320.0;
-const SETTINGS_LOGICAL_HEIGHT_NATIVE: f64 = 480.0;
-const SETTINGS_LOGICAL_HEIGHT_GNOME: f64 = 576.0;
+const SETTINGS_LOGICAL_HEIGHT_NATIVE: f64 = 590.0;
+const SETTINGS_LOGICAL_HEIGHT_GNOME: f64 = 695.0;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StateSnapshot {
@@ -393,8 +393,8 @@ fn resize_settings_window(app: AppHandle, height: f64) {
         });
 
     let max_logical_h = monitor
-        .map(|m| ((f64::from(m.height) / m.scale_factor) - 32.0).clamp(320.0, 860.0))
-        .unwrap_or(820.0);
+        .map(|m| ((f64::from(m.height) / m.scale_factor) - 32.0).clamp(320.0, 960.0))
+        .unwrap_or(880.0);
     let clamped_h = height.clamp(260.0, max_logical_h);
     let _ = settings_win.set_size(LogicalSize::new(SETTINGS_LOGICAL_WIDTH, clamped_h));
 

@@ -29,6 +29,12 @@ export const FROST_TEXTURES: readonly FrostTexturePreset[] = [
   { id: "privacy_grid", nameZh: "方格压花", nameEn: "Privacy Grid" },
   { id: "diagonal_weave", nameZh: "斜纹压花", nameEn: "Diagonal Satin" },
   { id: "smooth", nameZh: "纯净雾面", nameEn: "Smooth Mist" },
+  { id: "cathedral", nameZh: "大教堂玻璃", nameEn: "Cathedral" },
+  { id: "raindrop", nameZh: "雨滴玻璃", nameEn: "Rain Glass" },
+  { id: "begonia", nameZh: "海棠压花", nameEn: "Begonia Press" },
+  { id: "diamond_facet", nameZh: "钻石棱镜", nameEn: "Diamond Prism" },
+  { id: "ice_crackle", nameZh: "冰裂纹玻璃", nameEn: "Ice Crackle" },
+  { id: "water_ripple", nameZh: "水波纹玻璃", nameEn: "Water Ripple" },
 ] as const;
 
 export interface RgbColor {

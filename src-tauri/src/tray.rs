@@ -28,52 +28,6 @@ pub enum TrayAction {
     Quit,
 }
 
-struct TextureTrayMeta {
-    texture: FrostTexture,
-    id_suffix: &'static str,
-    zh: &'static str,
-    en: &'static str,
-}
-
-const TEXTURE_TRAY_META: &[TextureTrayMeta] = &[
-    TextureTrayMeta {
-        texture: FrostTexture::Sandblasted,
-        id_suffix: "sandblasted",
-        zh: "细砂磨砂",
-        en: "Fine Sandblast",
-    },
-    TextureTrayMeta {
-        texture: FrostTexture::CoarseFrost,
-        id_suffix: "coarse_frost",
-        zh: "粗砂冰雾",
-        en: "Coarse Frost",
-    },
-    TextureTrayMeta {
-        texture: FrostTexture::Reeded,
-        id_suffix: "reeded",
-        zh: "长虹竖纹",
-        en: "Reeded Glass",
-    },
-    TextureTrayMeta {
-        texture: FrostTexture::PrivacyGrid,
-        id_suffix: "privacy_grid",
-        zh: "方格压花",
-        en: "Privacy Grid",
-    },
-    TextureTrayMeta {
-        texture: FrostTexture::DiagonalWeave,
-        id_suffix: "diagonal_weave",
-        zh: "斜纹压花",
-        en: "Diagonal Satin",
-    },
-    TextureTrayMeta {
-        texture: FrostTexture::Smooth,
-        id_suffix: "smooth",
-        zh: "纯净雾面",
-        en: "Smooth Mist",
-    },
-];
-
 pub struct PaletteTrayPreset {
     pub id_suffix: &'static str,
     pub hex: &'static str,
@@ -130,10 +84,7 @@ pub fn parse_tray_action(id: &str) -> Option<TrayAction> {
         MENU_QUIT => Some(TrayAction::Quit),
         _ => {
             if let Some(suffix) = id.strip_prefix(TEXTURE_PREFIX) {
-                return TEXTURE_TRAY_META
-                    .iter()
-                    .find(|m| m.id_suffix == suffix)
-                    .map(|m| TrayAction::SetTexture(m.texture));
+                return FrostTexture::from_id_str(suffix).map(TrayAction::SetTexture);
             }
             if let Some(suffix) = id.strip_prefix(PALETTE_PREFIX) {
                 return PALETTE_TRAY_PRESETS
@@ -186,7 +137,7 @@ pub struct TrayHandles {
     toggle_visible: MenuItem<Wry>,
     open_settings: MenuItem<Wry>,
     texture_submenu: Submenu<Wry>,
-    texture_items: Vec<(&'static TextureTrayMeta, CheckMenuItem<Wry>)>,
+    texture_items: Vec<(FrostTexture, CheckMenuItem<Wry>)>,
     palette_submenu: Submenu<Wry>,
     palette_items: Vec<(&'static PaletteTrayPreset, CheckMenuItem<Wry>)>,
     always_on_top: CheckMenuItem<Wry>,
@@ -202,13 +153,9 @@ impl TrayHandles {
         let _ = self.toggle_visible.set_text(labels.toggle_visible);
         let _ = self.open_settings.set_text(labels.open_settings);
         let _ = self.texture_submenu.set_text(labels.texture_menu);
-        for (meta, item) in &self.texture_items {
-            let label = match lang {
-                ResolvedLanguage::Zh => meta.zh,
-                ResolvedLanguage::En => meta.en,
-            };
-            let _ = item.set_text(label);
-            let _ = item.set_checked(settings.texture == meta.texture);
+        for (texture, item) in &self.texture_items {
+            let _ = item.set_text(texture.label(lang));
+            let _ = item.set_checked(settings.texture == *texture);
         }
         let _ = self.palette_submenu.set_text(labels.palette_menu);
         for (preset, item) in &self.palette_items {
@@ -247,22 +194,18 @@ where
         MenuItem::with_id(app, MENU_OPEN_SETTINGS, labels.open_settings, true, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
 
-    let mut texture_items = Vec::with_capacity(TEXTURE_TRAY_META.len());
-    for meta in TEXTURE_TRAY_META {
-        let id = format!("{TEXTURE_PREFIX}{}", meta.id_suffix);
-        let label = match lang {
-            ResolvedLanguage::Zh => meta.zh,
-            ResolvedLanguage::En => meta.en,
-        };
+    let mut texture_items = Vec::with_capacity(FrostTexture::ALL.len());
+    for texture in FrostTexture::ALL {
+        let id = format!("{TEXTURE_PREFIX}{}", texture.id_str());
         let item = CheckMenuItem::with_id(
             app,
             id,
-            label,
+            texture.label(lang),
             true,
-            settings.texture == meta.texture,
+            settings.texture == texture,
             None::<&str>,
         )?;
-        texture_items.push((meta, item));
+        texture_items.push((texture, item));
     }
     let texture_refs: Vec<&dyn IsMenuItem<Wry>> = texture_items
         .iter()
@@ -372,10 +315,10 @@ mod tests {
         assert_eq!(parse_tray_action(MENU_RESET), Some(TrayAction::ResetAppearance));
         assert_eq!(parse_tray_action(MENU_QUIT), Some(TrayAction::Quit));
 
-        assert_eq!(TEXTURE_TRAY_META.len(), FrostTexture::ALL.len());
-        for meta in TEXTURE_TRAY_META {
-            let id = format!("{TEXTURE_PREFIX}{}", meta.id_suffix);
-            assert_eq!(parse_tray_action(&id), Some(TrayAction::SetTexture(meta.texture)));
+        assert_eq!(FrostTexture::ALL.len(), 12);
+        for texture in FrostTexture::ALL {
+            let id = format!("{TEXTURE_PREFIX}{}", texture.id_str());
+            assert_eq!(parse_tray_action(&id), Some(TrayAction::SetTexture(texture)));
         }
         assert_eq!(parse_tray_action("tray_texture_unknown"), None);
 

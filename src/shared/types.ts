@@ -7,7 +7,13 @@ export type FrostTexture =
   | "reeded"
   | "privacy_grid"
   | "diagonal_weave"
-  | "smooth";
+  | "smooth"
+  | "cathedral"
+  | "raindrop"
+  | "begonia"
+  | "diamond_facet"
+  | "ice_crackle"
+  | "water_ripple";
 
 export type GnomeExtensionState =
   | "not_installed"
