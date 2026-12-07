@@ -298,6 +298,25 @@ pnpm tauri build --bundles nsis,msi
 
 Automated CI verification and cross-platform packaging (**Linux AppImage**, **macOS Universal `.dmg`**, and **Windows `.exe` / `.msi`**) are configured in [`.github/workflows/build.yml`](./.github/workflows/build.yml).
 
+### Versioning & Releases (`x.y.z.build`)
+
+Frosted uses a four-part version (`MAJOR.MINOR.PATCH.BUILD`) managed from a single source of truth in [`VERSION`](./VERSION). `scripts/version.py` keeps SemVer (`x.y.z`) synchronized across `package.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, and `src-tauri/tauri.conf.json`, while writing `build` to macOS `bundleVersion` and the full `x.y.z.build` to Windows MSI `wix.version`. At compile time, `src-tauri/build.rs` injects `FROSTED_FULL_VERSION` so `frosted --version` and `frosted mcp` report the full four-part version.
+
+```bash
+# Bump build/patch/minor/major (globally increments build by +1; supports --build N)
+pnpm version:bump build      # e.g. 0.1.0.0 -> 0.1.0.1
+pnpm version:bump patch      # e.g. 0.1.0.1 -> 0.1.1.2
+pnpm version:bump minor      # e.g. 0.1.1.2 -> 0.2.0.3
+
+# Re-sync all manifests from VERSION or verify consistency
+pnpm version:sync
+pnpm version:check
+
+# After merging the version-bump PR into main, create & push vX.Y.Z.BUILD
+# to build all 3 platforms and create a Draft GitHub Release
+pnpm release:tag --push
+```
+
 ## Project Structure
 
 ```text
@@ -314,6 +333,8 @@ frosted/
 │   │   ├── config.rs           # AppSettings, FrostTexture presets & atomic store
 │   │   └── tray.rs             # Bilingual system tray menu & submenus
 │   └── gnome-extension/        # Embedded GNOME 45–50 companion extension (v2)
+├── scripts/                    # Four-part version manager (`version.py`) & unit tests
+├── VERSION                     # Single source of truth for `x.y.z.build`
 └── docs/
     ├── assets/                 # Visual showcase assets
     └── decisions/              # Architecture Decision Record (ADR)

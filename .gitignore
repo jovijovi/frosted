@@ -4,6 +4,8 @@ dist/
 target/
 src-tauri/target/
 src-tauri/gen/
+__pycache__/
+*.pyc
 
 # OS & editor files
 .DS_Store

@@ -138,7 +138,7 @@ pub fn dispatch_early_args(args: &[String]) -> EarlyDispatch {
         }
         "-V" | "--version" => {
             attach_parent_console_for_cli();
-            println!("frosted {}", env!("CARGO_PKG_VERSION"));
+            println!("frosted {}", crate::FULL_VERSION);
             EarlyDispatch::Exit(0)
         }
         other => {
