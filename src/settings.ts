@@ -166,7 +166,7 @@ function renderState(snapshot: StateSnapshot): void {
   modeButtons.forEach((btn) => {
     btn.setAttribute("aria-checked", String(btn.dataset.mode === settings.linux_fallback_mode));
   });
-  refreshBackdropBtn.disabled = settings.linux_fallback_mode === "frost_only";
+  refreshBackdropBtn.disabled = settings.blur_strength === 0;
 
   fitPopoverHeight();
 }

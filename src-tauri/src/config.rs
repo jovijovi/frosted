@@ -35,9 +35,9 @@ pub enum ResolvedLanguage {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum LinuxFallbackMode {
-    #[default]
     AutoCapture,
     ManualCapture,
+    #[default]
     FrostOnly,
 }
 
@@ -91,7 +91,7 @@ impl Default for AppSettings {
             opacity: DEFAULT_OPACITY,
             always_on_top: true,
             language: Language::Auto,
-            linux_fallback_mode: LinuxFallbackMode::AutoCapture,
+            linux_fallback_mode: LinuxFallbackMode::FrostOnly,
             bounds: WindowBounds::default(),
         }
     }
@@ -252,6 +252,14 @@ impl SettingsStore {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn default_linux_fallback_mode_is_frost_only_to_avoid_shutter_flashing() {
+        assert_eq!(
+            AppSettings::default().linux_fallback_mode,
+            LinuxFallbackMode::FrostOnly
+        );
+    }
 
     #[test]
     fn sanitizes_out_of_bounds_values_and_enforces_128_minimum() {
