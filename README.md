@@ -25,6 +25,7 @@
   <a href="#glass-textures">Textures</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#usage--controls">Usage</a> ·
+  <a href="#ai-agent--cli-control">AI &amp; CLI</a> ·
   <a href="#development--building">Development</a> ·
   <a href="#license">License</a>
 </p>
@@ -53,6 +54,7 @@ Built with **Tauri v2** (Rust + TypeScript + vanilla CSS), Frosted avoids heavyw
 - **Curated Palette & Custom Color** — 6 optical presets (*Ice White*, *Mist Grey*, *Deep Smoke*, *Warm Sand*, *Glacier Blue*, *Soft Mint*) plus an inline **HSL / HEX** picker with automatic light/dark luminance calibration.
 - **Zero-Flash Native Backdrop Blur** — True real-time behind-window blur on **macOS**, **Windows**, **Linux Wayland**, **Linux X11**, and **GNOME 45–50** (user-selectable Standalone mode or built-in opt-in GNOME Shell extension).
 - **Persistent & Bilingual** — Automatically persists window position, size, fullscreen state, texture, tint, opacity, and blur intensity via atomic file writes. Follows your system locale by default and switches cleanly between **English** and **Simplified Chinese** in Settings.
+- **AI Agent & CLI Control** — Ships with a built-in local IPC control plane, `frosted ctl` CLI subcommands, and a standard stdio **MCP Server** (`frosted mcp`) so AI agents and local scripts can show, hide, align across monitors, and restyle the frosted pane in real time.
 
 ## Glass Textures
 
@@ -191,6 +193,54 @@ Settings are saved automatically via atomic writes (`tmp` → `rename`); valid e
 | **macOS** | `~/Library/Application Support/io.github.jovijovi.frosted/settings.json` |
 | **Windows** | `%APPDATA%\io.github.jovijovi.frosted\settings.json` |
 
+## AI Agent & CLI Control
+
+The same `frosted` executable (including the single-file Linux AppImage) includes a built-in local-only control plane (`Unix Domain Socket` with `0600` permissions on Linux/macOS; authenticated `127.0.0.1` loopback with per-session token on Windows). Re-launching `frosted` while it is already running focuses the existing overlay instead of spawning a duplicate window.
+
+### MCP Server (AI Agents)
+
+Point any MCP-compatible client (Antigravity, Claude Desktop, Cursor, Claude Code, etc.) at `frosted mcp` (or your AppImage path):
+
+```json
+{
+  "mcpServers": {
+    "frosted": {
+      "command": "/path/to/Frosted.AppImage",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+| MCP Tool | Purpose |
+| :--- | :--- |
+| `frosted_get_state` | Read live visibility, appearance settings, backdrop blur strategy, monitors, and texture/palette presets |
+| `frosted_set_visibility` | Show, hide, or toggle the overlay (`show` / `toggle` auto-launch Frosted by default) |
+| `frosted_set_appearance` | Update `texture` (12 presets), `blur_strength`, `opacity`, `tint_hex`, `always_on_top`, `fullscreen`, or `language` |
+| `frosted_set_bounds` | Move/resize via semantic monitor alignment (`monitor` + `align`, e.g. `right_half`, `bottom_right`, `center`, `full`) or explicit coordinates |
+| `frosted_reset_appearance` | Reset glass appearance to defaults while keeping window bounds |
+| `frosted_quit` | Save settings and exit the running Frosted instance |
+
+> [!NOTE]
+> System-level GNOME extension installation/uninstallation is intentionally kept human-only in the Settings UI and is not exposed to MCP or CLI callers.
+
+### CLI Subcommands (`frosted ctl`)
+
+```bash
+# Inspect status and monitors (JSON supported on every command)
+frosted ctl status --json
+frosted ctl monitors
+
+# Show, dock to the right half of monitor 0, and style in real time
+frosted ctl show
+frosted ctl bounds --monitor 0 --align right-half
+frosted ctl set --texture cathedral --blur 80 --opacity 60 --tint "#1E293B"
+
+# Hide or exit cleanly
+frosted ctl hide
+frosted ctl quit
+```
+
 ## Development & Building
 
 ### Prerequisites
@@ -260,6 +310,7 @@ frosted/
 ├── src-tauri/
 │   ├── src/
 │   │   ├── backdrop/           # macOS, Windows, Wayland, X11 & GNOME blur dispatchers
+│   │   ├── control/            # Local IPC server/client, `frosted ctl` CLI & `frosted mcp` server
 │   │   ├── config.rs           # AppSettings, FrostTexture presets & atomic store
 │   │   └── tray.rs             # Bilingual system tray menu & submenus
 │   └── gnome-extension/        # Embedded GNOME 45–50 companion extension (v2)

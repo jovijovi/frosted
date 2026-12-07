@@ -7,10 +7,10 @@ pub mod windows;
 
 use crate::backdrop::policy::{BackdropStrategy, GnomeExtensionState};
 use crate::config::AppSettings;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::WebviewWindow;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackdropInfo {
     pub has_native_compositor_blur: bool,
     pub supports_gnome_extension: bool,
