@@ -43,7 +43,7 @@ pub enum LinuxBlurMode {
     GnomeExtension,
 }
 
-/// Built-in frosted glass texture presets rendered on the overlay surface.
+/// Built-in frosted and architectural glass texture presets rendered on the overlay surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum FrostTexture {
@@ -54,17 +54,79 @@ pub enum FrostTexture {
     PrivacyGrid,
     DiagonalWeave,
     Smooth,
+    Cathedral,
+    Raindrop,
+    Begonia,
+    DiamondFacet,
+    IceCrackle,
+    WaterRipple,
 }
 
 impl FrostTexture {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 12] = [
         Self::Sandblasted,
         Self::CoarseFrost,
         Self::Reeded,
         Self::PrivacyGrid,
         Self::DiagonalWeave,
         Self::Smooth,
+        Self::Cathedral,
+        Self::Raindrop,
+        Self::Begonia,
+        Self::DiamondFacet,
+        Self::IceCrackle,
+        Self::WaterRipple,
     ];
+
+    pub const fn id_str(self) -> &'static str {
+        match self {
+            Self::Sandblasted => "sandblasted",
+            Self::CoarseFrost => "coarse_frost",
+            Self::Reeded => "reeded",
+            Self::PrivacyGrid => "privacy_grid",
+            Self::DiagonalWeave => "diagonal_weave",
+            Self::Smooth => "smooth",
+            Self::Cathedral => "cathedral",
+            Self::Raindrop => "raindrop",
+            Self::Begonia => "begonia",
+            Self::DiamondFacet => "diamond_facet",
+            Self::IceCrackle => "ice_crackle",
+            Self::WaterRipple => "water_ripple",
+        }
+    }
+
+    pub fn from_id_str(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|t| t.id_str() == id)
+    }
+
+    pub const fn label(self, lang: ResolvedLanguage) -> &'static str {
+        match (self, lang) {
+            (Self::Sandblasted, ResolvedLanguage::Zh) => "细砂磨砂",
+            (Self::CoarseFrost, ResolvedLanguage::Zh) => "粗砂冰雾",
+            (Self::Reeded, ResolvedLanguage::Zh) => "长虹竖纹",
+            (Self::PrivacyGrid, ResolvedLanguage::Zh) => "方格压花",
+            (Self::DiagonalWeave, ResolvedLanguage::Zh) => "斜纹压花",
+            (Self::Smooth, ResolvedLanguage::Zh) => "纯净雾面",
+            (Self::Cathedral, ResolvedLanguage::Zh) => "大教堂玻璃",
+            (Self::Raindrop, ResolvedLanguage::Zh) => "雨滴玻璃",
+            (Self::Begonia, ResolvedLanguage::Zh) => "海棠压花",
+            (Self::DiamondFacet, ResolvedLanguage::Zh) => "钻石棱镜",
+            (Self::IceCrackle, ResolvedLanguage::Zh) => "冰裂纹玻璃",
+            (Self::WaterRipple, ResolvedLanguage::Zh) => "水波纹玻璃",
+            (Self::Sandblasted, ResolvedLanguage::En) => "Fine Sandblast",
+            (Self::CoarseFrost, ResolvedLanguage::En) => "Coarse Frost",
+            (Self::Reeded, ResolvedLanguage::En) => "Reeded Glass",
+            (Self::PrivacyGrid, ResolvedLanguage::En) => "Privacy Grid",
+            (Self::DiagonalWeave, ResolvedLanguage::En) => "Diagonal Satin",
+            (Self::Smooth, ResolvedLanguage::En) => "Smooth Mist",
+            (Self::Cathedral, ResolvedLanguage::En) => "Cathedral",
+            (Self::Raindrop, ResolvedLanguage::En) => "Rain Glass",
+            (Self::Begonia, ResolvedLanguage::En) => "Begonia Press",
+            (Self::DiamondFacet, ResolvedLanguage::En) => "Diamond Prism",
+            (Self::IceCrackle, ResolvedLanguage::En) => "Ice Crackle",
+            (Self::WaterRipple, ResolvedLanguage::En) => "Water Ripple",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -416,6 +478,21 @@ mod tests {
     }
 
     #[test]
+    fn all_frost_textures_round_trip_serde_and_id_str() {
+        for tex in FrostTexture::ALL {
+            let id = tex.id_str();
+            assert_eq!(FrostTexture::from_id_str(id), Some(tex));
+            let serialized = serde_json::to_string(&tex).expect("serialize texture");
+            assert_eq!(serialized, format!("\"{id}\""));
+            let deserialized: FrostTexture =
+                serde_json::from_str(&serialized).expect("deserialize texture");
+            assert_eq!(deserialized, tex);
+            assert!(!tex.label(ResolvedLanguage::Zh).is_empty());
+            assert!(!tex.label(ResolvedLanguage::En).is_empty());
+        }
+    }
+
+    #[test]
     fn settings_store_round_trips_and_recovers_from_corrupt_json() {
         let dir = tempdir().expect("create tempdir");
         let path = dir.path().join("nested").join("settings.json");
@@ -425,6 +502,7 @@ mod tests {
         let custom = AppSettings {
             blur_strength: 42,
             tint_hex: "#ccfbf1".to_string(),
+            texture: FrostTexture::Cathedral,
             bounds: WindowBounds {
                 width: 500,
                 height: 350,
@@ -437,7 +515,15 @@ mod tests {
         let loaded = SettingsStore::load(&path);
         assert_eq!(loaded.blur_strength, 42);
         assert_eq!(loaded.tint_hex, "#CCFBF1");
+        assert_eq!(loaded.texture, FrostTexture::Cathedral);
         assert_eq!(loaded.bounds.width, 500);
+
+        // Existing settings.json using an earlier texture preset stays compatible.
+        fs::write(&path, r##"{"texture": "reeded", "blur_strength": 70}"##)
+            .expect("write existing texture json");
+        let existing = SettingsStore::load(&path);
+        assert_eq!(existing.texture, FrostTexture::Reeded);
+        assert_eq!(existing.blur_strength, 70);
 
         fs::write(&path, "{ invalid json").expect("corrupt file");
         assert_eq!(SettingsStore::load(&path), AppSettings::default());

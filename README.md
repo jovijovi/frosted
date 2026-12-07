@@ -10,7 +10,7 @@ A lightweight, cross-platform frameless frosted-glass desktop overlay built with
 - **System Tray Control Hub & Floating Settings Window**: All controls live cleanly under the system tray icon (quick submenus for **Frost Texture**, **Frost Palette**, **Always on Top**, **Fullscreen**, **Reset Appearance**, plus **Open Settings…** for a draggable, stay-open floating inspector):
   - **Frost Intensity** (`0–100%` — scales OS/GNOME blur radius and surface frost diffusion/texture depth)
   - **Opacity** (`5–100%`)
-  - **6 Built-in Frost Textures** with live specimen previews: *Fine Sandblast (细砂磨砂)*, *Coarse Frost (粗砂冰雾)*, *Reeded Glass (长虹竖纹)*, *Privacy Grid (方格压花)*, *Diagonal Satin (斜纹压花)*, and *Smooth Mist (纯净雾面)*
+  - **12 Built-in Glass Textures** with live specimen previews: *Fine Sandblast (细砂磨砂)*, *Coarse Frost (粗砂冰雾)*, *Reeded Glass (长虹竖纹)*, *Privacy Grid (方格压花)*, *Diagonal Satin (斜纹压花)*, *Smooth Mist (纯净雾面)*, *Cathedral (大教堂玻璃)*, *Rain Glass (雨滴玻璃)*, *Begonia Press (海棠压花)*, *Diamond Prism (钻石棱镜)*, *Ice Crackle (冰裂纹玻璃)*, and *Water Ripple (水波纹玻璃)*
   - **Frost Palette** (6 curated tints + inline custom Hue / Saturation / Lightness / HEX picker)
   - **Always on Top** & **Fullscreen** toggles
   - **Bilingual UI** (Simplified Chinese / English, follows system locale by default)

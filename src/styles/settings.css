@@ -242,18 +242,18 @@ body {
   );
 }
 
-/* 3x2 tactile frosted glass specimen picker */
+/* 3x4 tactile architectural frosted glass specimen picker */
 .texture-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  gap: 6px;
 }
 
 .texture-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 5px;
+  gap: 4px;
   padding: 4px 4px 5px;
   border-radius: 9px;
   border: 1px solid var(--divider);
@@ -279,7 +279,7 @@ body {
 .texture-specimen {
   position: relative;
   display: block;
-  height: 30px;
+  height: 26px;
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -308,6 +308,31 @@ body {
 
 .texture-swatch-pattern {
   opacity: 0.92;
+}
+
+/* Scale larger architectural tiles down inside miniature specimen cards while preserving exact tile ratios */
+.frost-texture-layer.texture-swatch-pattern[data-texture="cathedral"] {
+  background-size: 96px 96px;
+}
+
+.frost-texture-layer.texture-swatch-pattern[data-texture="raindrop"] {
+  background-size: 72px 90px;
+}
+
+.frost-texture-layer.texture-swatch-pattern[data-texture="begonia"] {
+  background-size: 28px 28px;
+}
+
+.frost-texture-layer.texture-swatch-pattern[data-texture="diamond_facet"] {
+  background-size: 18px 28px;
+}
+
+.frost-texture-layer.texture-swatch-pattern[data-texture="ice_crackle"] {
+  background-size: 72px 72px;
+}
+
+.frost-texture-layer.texture-swatch-pattern[data-texture="water_ripple"] {
+  background-size: 120px 60px;
 }
 
 .texture-card-label {

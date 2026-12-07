@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   computeGlassVisuals,
@@ -62,12 +64,40 @@ describe("palette color normalization and conversions", () => {
     expect(Math.abs(rgbBack.b - glacier.b)).toBeLessThanOrEqual(4);
   });
 
-  it("provides 6 distinct curated preset swatches and 6 frost textures", () => {
+  it("provides 6 distinct curated preset swatches and 12 frost textures backed by light/dark CSS", () => {
     expect(PRESET_SWATCHES).toHaveLength(6);
     expect(new Set(PRESET_SWATCHES.map((s) => s.hex)).size).toBe(6);
 
-    expect(FROST_TEXTURES).toHaveLength(6);
-    expect(new Set(FROST_TEXTURES.map((t) => t.id)).size).toBe(6);
+    expect(FROST_TEXTURES).toHaveLength(12);
+    expect(new Set(FROST_TEXTURES.map((t) => t.id)).size).toBe(12);
+
+    const texturesCss = readFileSync(
+      resolve(import.meta.dirname, "../styles/textures.css"),
+      "utf8",
+    );
+    const rustConfig = readFileSync(
+      resolve(import.meta.dirname, "../../src-tauri/src/config.rs"),
+      "utf8",
+    );
+    for (const tex of FROST_TEXTURES) {
+      expect(texturesCss).toMatch(new RegExp(`\\[data-texture="${tex.id}"\\]\\s*\\{`));
+      expect(texturesCss).toMatch(
+        new RegExp(`\\[data-texture="${tex.id}"\\]\\[data-tone="dark"\\]\\s*\\{`),
+      );
+      // Guard cross-language parity with Rust FrostTexture::id_str.
+      expect(rustConfig).toContain(`"${tex.id}"`);
+    }
+
+    // Verify every embedded inline SVG data URI decodes cleanly with balanced <svg> tags.
+    const svgMatches = [...texturesCss.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)];
+    expect(svgMatches).toHaveLength(24);
+    for (const match of svgMatches) {
+      const decoded = decodeURIComponent(match[1]);
+      expect(decoded).toMatch(/^<svg\s+xmlns=['"]http:\/\/www\.w3\.org\/2000\/svg['"]/);
+      expect(decoded).toMatch(/<\/svg>$/);
+      expect((decoded.match(/<svg\b/g) ?? []).length).toBe(1);
+      expect((decoded.match(/<\/svg>/g) ?? []).length).toBe(1);
+    }
   });
 });
 
