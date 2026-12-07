@@ -1,9 +1,12 @@
+@import "./textures.css";
+
 :root {
   --glass-radius: 12px;
-  --glass-tint: rgba(248, 250, 252, 0.52);
-  --glass-grain-opacity: 0.1;
-  --glass-rim-highlight: rgba(255, 255, 255, 0.52);
-  --glass-rim-outer: rgba(15, 23, 42, 0.16);
+  --glass-tint: rgba(248, 250, 252, 0.68);
+  --glass-haze-opacity: 0.42;
+  --glass-texture-opacity: 0.76;
+  --glass-rim-highlight: rgba(255, 255, 255, 0.62);
+  --glass-rim-outer: rgba(15, 23, 42, 0.18);
 }
 
 *,
@@ -46,7 +49,7 @@ body {
   cursor: grabbing;
 }
 
-/* Primary frosted glass tint wash */
+/* Primary frosted glass body wash */
 .tint-layer {
   position: absolute;
   inset: 0;
@@ -55,15 +58,42 @@ body {
   pointer-events: none;
 }
 
-/* Procedural micro-etched sandblasted glass grain */
-.grain-layer {
+/* Diffused internal milky scattering sheen */
+.haze-layer {
   position: absolute;
   inset: 0;
-  opacity: var(--glass-grain-opacity);
+  opacity: var(--glass-haze-opacity);
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-  mix-blend-mode: overlay;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(circle at 84% 88%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(
+      142deg,
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(255, 255, 255, 0.08) 46%,
+      rgba(15, 23, 42, 0.12) 100%
+    );
+}
+
+.haze-layer[data-tone="dark"] {
+  background:
+    radial-gradient(circle at 18% 14%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 56%),
+    radial-gradient(circle at 84% 88%, rgba(148, 163, 184, 0.16) 0%, rgba(148, 163, 184, 0) 52%),
+    linear-gradient(
+      142deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.02) 48%,
+      rgba(0, 0, 0, 0.34) 100%
+    );
+}
+
+/* Tactile etched / architectural frosted texture overlay */
+.texture-layer {
+  position: absolute;
+  inset: 0;
+  opacity: var(--glass-texture-opacity);
+  pointer-events: none;
+  transition: opacity 90ms linear;
 }
 
 /* Inset dual optical rim stays unclipped inside overflow:hidden on light and dark desktops */
@@ -74,7 +104,7 @@ body {
   box-shadow:
     inset 0 0 0 1px var(--glass-rim-outer),
     inset 0 0 0 2px var(--glass-rim-highlight),
-    inset 0 2px 0 0 rgba(255, 255, 255, 0.28);
+    inset 0 2px 0 0 rgba(255, 255, 255, 0.32);
   pointer-events: none;
 }
 
@@ -157,7 +187,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tint-layer {
+  .tint-layer,
+  .texture-layer {
     transition: none;
   }
 }

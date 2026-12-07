@@ -1,6 +1,14 @@
 export type LanguagePref = "auto" | "zh" | "en";
 export type EffectiveLanguage = "zh" | "en";
 export type LinuxBlurMode = "standalone" | "gnome_extension";
+export type FrostTexture =
+  | "sandblasted"
+  | "coarse_frost"
+  | "reeded"
+  | "privacy_grid"
+  | "diagonal_weave"
+  | "smooth";
+
 export type GnomeExtensionState =
   | "not_installed"
   | "installed_needs_relogin"
@@ -19,6 +27,7 @@ export interface AppSettings {
   blur_strength: number;
   tint_hex: string;
   opacity: number;
+  texture: FrostTexture;
   always_on_top: boolean;
   language: LanguagePref;
   linux_blur_mode: LinuxBlurMode;
@@ -29,6 +38,7 @@ export interface SettingsPatch {
   blur_strength?: number;
   tint_hex?: string;
   opacity?: number;
+  texture?: FrostTexture;
   always_on_top?: boolean;
   language?: LanguagePref;
   linux_blur_mode?: LinuxBlurMode;

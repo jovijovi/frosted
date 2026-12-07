@@ -43,6 +43,30 @@ pub enum LinuxBlurMode {
     GnomeExtension,
 }
 
+/// Built-in frosted glass texture presets rendered on the overlay surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum FrostTexture {
+    #[default]
+    Sandblasted,
+    CoarseFrost,
+    Reeded,
+    PrivacyGrid,
+    DiagonalWeave,
+    Smooth,
+}
+
+impl FrostTexture {
+    pub const ALL: [Self; 6] = [
+        Self::Sandblasted,
+        Self::CoarseFrost,
+        Self::Reeded,
+        Self::PrivacyGrid,
+        Self::DiagonalWeave,
+        Self::Smooth,
+    ];
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WindowBounds {
@@ -79,6 +103,7 @@ pub struct AppSettings {
     pub blur_strength: u8,
     pub tint_hex: String,
     pub opacity: f32,
+    pub texture: FrostTexture,
     pub always_on_top: bool,
     pub language: Language,
     pub linux_blur_mode: LinuxBlurMode,
@@ -91,6 +116,7 @@ impl Default for AppSettings {
             blur_strength: DEFAULT_BLUR_STRENGTH,
             tint_hex: DEFAULT_TINT_HEX.to_string(),
             opacity: DEFAULT_OPACITY,
+            texture: FrostTexture::default(),
             always_on_top: true,
             language: Language::Auto,
             linux_blur_mode: LinuxBlurMode::Standalone,
@@ -104,6 +130,7 @@ pub struct SettingsPatch {
     pub blur_strength: Option<u8>,
     pub tint_hex: Option<String>,
     pub opacity: Option<f32>,
+    pub texture: Option<FrostTexture>,
     pub always_on_top: Option<bool>,
     pub language: Option<Language>,
     pub linux_blur_mode: Option<LinuxBlurMode>,
@@ -134,6 +161,9 @@ impl AppSettings {
         }
         if let Some(opacity) = patch.opacity {
             next.opacity = opacity;
+        }
+        if let Some(texture) = patch.texture {
+            next.texture = texture;
         }
         if let Some(on_top) = patch.always_on_top {
             next.always_on_top = on_top;
@@ -287,6 +317,7 @@ mod tests {
         assert_eq!(loaded.blur_strength, 49);
         assert_eq!(loaded.language, Language::Zh);
         assert_eq!(loaded.linux_blur_mode, LinuxBlurMode::Standalone);
+        assert_eq!(loaded.texture, FrostTexture::Sandblasted);
         assert_eq!(loaded.bounds.width, 924);
     }
 
@@ -296,6 +327,7 @@ mod tests {
             blur_strength: 250,
             tint_hex: "not-a-color".to_string(),
             opacity: f32::NAN,
+            texture: FrostTexture::Reeded,
             always_on_top: false,
             language: Language::Zh,
             linux_blur_mode: LinuxBlurMode::GnomeExtension,
@@ -338,6 +370,7 @@ mod tests {
             blur_strength: Some(88),
             tint_hex: Some("#bae6fd".to_string()),
             opacity: Some(0.01),
+            texture: Some(FrostTexture::PrivacyGrid),
             linux_blur_mode: Some(LinuxBlurMode::GnomeExtension),
             fullscreen: Some(true),
             ..Default::default()
@@ -346,6 +379,7 @@ mod tests {
         assert_eq!(updated.blur_strength, 88);
         assert_eq!(updated.tint_hex, "#BAE6FD");
         assert!((updated.opacity - MIN_OPACITY).abs() < f32::EPSILON);
+        assert_eq!(updated.texture, FrostTexture::PrivacyGrid);
         assert_eq!(updated.linux_blur_mode, LinuxBlurMode::GnomeExtension);
         assert!(updated.bounds.fullscreen);
         assert_eq!(updated.always_on_top, base.always_on_top);
@@ -357,6 +391,7 @@ mod tests {
             blur_strength: 15,
             tint_hex: "#1E293B".to_string(),
             opacity: 0.9,
+            texture: FrostTexture::CoarseFrost,
             language: Language::Zh,
             linux_blur_mode: LinuxBlurMode::GnomeExtension,
             bounds: WindowBounds {
@@ -372,6 +407,7 @@ mod tests {
         let reset = custom.reset_appearance_keeping_bounds();
         assert_eq!(reset.blur_strength, DEFAULT_BLUR_STRENGTH);
         assert_eq!(reset.tint_hex, DEFAULT_TINT_HEX);
+        assert_eq!(reset.texture, FrostTexture::Sandblasted);
         assert_eq!(reset.language, Language::Zh);
         assert_eq!(reset.linux_blur_mode, LinuxBlurMode::GnomeExtension);
         assert_eq!(reset.bounds.width, 640);

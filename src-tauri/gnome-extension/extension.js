@@ -47,7 +47,7 @@ function setBlurEffectStrength(effect, radius) {
 
 export default class FrostedBlurExtension extends Extension {
     enable() {
-        this._radius = 58;
+        this._radius = 78;
         this._cornerRadius = 12;
         // Start inactive until Frosted explicitly enables blur via SetBlur(..., true),
         // ensuring Standalone mode stays unblurred even when the extension is installed.

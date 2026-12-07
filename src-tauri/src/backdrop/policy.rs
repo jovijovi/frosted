@@ -167,8 +167,8 @@ pub fn select_linux_strategy(env: &LinuxEnvSnapshot) -> LinuxBackdropStrategy {
 
 /// Keep native Wayland when `GDK_BACKEND` is explicitly overridden or when the
 /// compositor advertises `ext-background-effect-v1` / `org_kde_kwin_blur_manager`.
-/// Otherwise prefer XWayland when `DISPLAY` is available so cursor-anchored popovers
-/// and saved `(x, y)` bounds work reliably.
+/// Otherwise prefer XWayland when `DISPLAY` is available so docked floating settings
+/// windows and saved `(x, y)` bounds work reliably.
 pub fn should_prefer_xwayland(env: &LinuxEnvSnapshot) -> bool {
     env.gdk_backend_override.is_none()
         && env.is_wayland_session()
@@ -177,36 +177,34 @@ pub fn should_prefer_xwayland(env: &LinuxEnvSnapshot) -> bool {
         && !env.has_kwin_blur
 }
 
-pub fn compute_popover_position(
-    cursor_x: i32,
-    cursor_y: i32,
-    popover_w: u32,
-    popover_h: u32,
+/// Places the floating settings window beside the main frosted overlay when space permits
+/// (preferring the right edge, then left edge), falling back to monitor center while always
+/// staying inside the monitor bounds.
+pub fn compute_settings_window_position(
+    main_rect: WindowRect,
+    panel_w: u32,
+    panel_h: u32,
     monitor: MonitorRect,
 ) -> (i32, i32) {
-    const OFFSET: i32 = 10;
-    const MARGIN: i32 = 8;
+    const GAP: i32 = 14;
+    const MARGIN: i32 = 12;
 
-    let min_x = monitor.x + MARGIN;
-    let min_y = monitor.y + MARGIN;
-    let max_x = (monitor.x + monitor.width as i32 - popover_w as i32 - MARGIN).max(min_x);
-    let max_y = (monitor.y + monitor.height as i32 - popover_h as i32 - MARGIN).max(min_y);
+    let mon_right = monitor.x + monitor.width as i32 - MARGIN;
+    let mon_left = monitor.x + MARGIN;
 
-    let preferred_x =
-        if cursor_x + OFFSET + popover_w as i32 + MARGIN <= monitor.x + monitor.width as i32 {
-            cursor_x + OFFSET
-        } else {
-            cursor_x - OFFSET - popover_w as i32
-        };
+    let right_x = main_rect.x + main_rect.width as i32 + GAP;
+    let left_x = main_rect.x - GAP - panel_w as i32;
 
-    let preferred_y =
-        if cursor_y + OFFSET + popover_h as i32 + MARGIN <= monitor.y + monitor.height as i32 {
-            cursor_y + OFFSET
-        } else {
-            cursor_y - OFFSET - popover_h as i32
-        };
+    let preferred_x = if right_x + panel_w as i32 <= mon_right {
+        right_x
+    } else if left_x >= mon_left {
+        left_x
+    } else {
+        monitor.x + ((monitor.width as i32 - panel_w as i32) / 2)
+    };
 
-    (preferred_x.clamp(min_x, max_x), preferred_y.clamp(min_y, max_y))
+    let preferred_y = main_rect.y + ((main_rect.height as i32 - panel_h as i32) / 2);
+    clamp_rect_in_monitor(preferred_x, preferred_y, panel_w, panel_h, monitor)
 }
 
 pub fn clamp_rect_in_monitor(
@@ -231,7 +229,7 @@ pub fn blur_strength_to_macos_radius(strength: u8) -> i32 {
 
 pub fn blur_strength_to_gnome_radius(strength: u8) -> u32 {
     let clamped = strength.min(100) as f32;
-    ((clamped / 100.0) * 96.0).round() as u32
+    ((clamped / 100.0) * 120.0).round() as u32
 }
 
 pub fn blur_strength_to_windows_plan(
@@ -369,7 +367,7 @@ mod tests {
     }
 
     #[test]
-    fn popover_flips_and_clamps_inside_secondary_monitor_bounds() {
+    fn settings_window_docks_beside_main_and_clamps_inside_monitor() {
         let right_monitor = MonitorRect {
             x: 2560,
             y: 0,
@@ -378,17 +376,25 @@ mod tests {
             scale_factor: 1.0,
         };
 
-        let (x, y) = compute_popover_position(6380, 2140, 296, 360, right_monitor);
-        assert_eq!(x, 6380 - 10 - 296);
-        assert_eq!(y, 2140 - 10 - 360);
-        assert!(x >= right_monitor.x + 8);
-        assert!(y >= right_monitor.y + 8);
-        assert!(x + 296 <= right_monitor.x + right_monitor.width as i32 - 8);
-        assert!(y + 360 <= right_monitor.y + right_monitor.height as i32 - 8);
+        let main_near_left = WindowRect {
+            x: 2700,
+            y: 400,
+            width: 600,
+            height: 400,
+        };
+        let (rx, ry) = compute_settings_window_position(main_near_left, 320, 480, right_monitor);
+        assert_eq!(rx, 2700 + 600 + 14);
+        assert_eq!(ry, 400 - 40);
 
-        let (rx, ry) = clamp_rect_in_monitor(x, 1900, 296, 480, right_monitor);
-        assert_eq!(rx, x);
-        assert_eq!(ry, 2160 - 480 - 8);
+        let main_near_right = WindowRect {
+            x: 5900,
+            y: 1900,
+            width: 480,
+            height: 300,
+        };
+        let (lx, ly) = compute_settings_window_position(main_near_right, 320, 480, right_monitor);
+        assert_eq!(lx, 5900 - 14 - 320);
+        assert_eq!(ly, 2160 - 480 - 8);
     }
 
     #[test]
@@ -398,8 +404,8 @@ mod tests {
         assert_eq!(blur_strength_to_macos_radius(100), 64);
 
         assert_eq!(blur_strength_to_gnome_radius(0), 0);
-        assert_eq!(blur_strength_to_gnome_radius(50), 48);
-        assert_eq!(blur_strength_to_gnome_radius(100), 96);
+        assert_eq!(blur_strength_to_gnome_radius(50), 60);
+        assert_eq!(blur_strength_to_gnome_radius(100), 120);
 
         let off = blur_strength_to_windows_plan(0, (255, 255, 255), 0.5);
         assert_eq!(off.mode, WindowsBlurMode::Disabled);

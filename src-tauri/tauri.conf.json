@@ -33,15 +33,15 @@
         "label": "settings",
         "title": "Frosted Settings",
         "url": "settings.html",
-        "width": 296,
-        "height": 360,
+        "width": 320,
+        "height": 480,
         "resizable": false,
         "fullscreen": false,
         "decorations": false,
         "transparent": true,
         "shadow": true,
         "alwaysOnTop": true,
-        "skipTaskbar": true,
+        "skipTaskbar": false,
         "visible": false
       }
     ],

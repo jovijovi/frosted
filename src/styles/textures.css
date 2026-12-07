@@ -1,0 +1,165 @@
+/* Shared optical frosted glass textures used by both the main overlay and settings previews. */
+
+.frost-texture-layer[data-texture="sandblasted"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='fg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.72 -0.18'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23fg)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='fd'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.08  0 0 0 0 0.12  0 0 0 0 0.18  0 0 0 0.34 -0.10'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23fd)'/%3E%3C/svg%3E");
+  background-size: 160px 160px, 160px 160px;
+}
+
+.frost-texture-layer[data-texture="sandblasted"][data-tone="dark"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='fgd'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.92  0 0 0 0 0.96  0 0 0 0 1  0 0 0 0.34 -0.10'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23fgd)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='fdd'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0.02  0 0 0 0 0.06  0 0 0 0.44 -0.10'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23fdd)'/%3E%3C/svg%3E");
+}
+
+.frost-texture-layer[data-texture="coarse_frost"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='c1'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.34' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.90 -0.20'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23c1)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='c2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.44' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.09  0 0 0 0 0.14  0 0 0 0 0.22  0 0 0 0.44 -0.14'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23c2)'/%3E%3C/svg%3E");
+  background-size: 180px 180px, 180px 180px;
+}
+
+.frost-texture-layer[data-texture="coarse_frost"][data-tone="dark"] {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='c1d'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.34' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.90  0 0 0 0 0.95  0 0 0 0 1  0 0 0 0.44 -0.12'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23c1d)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='c2d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.44' numOctaves='3' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0  0 0 0 0 0.02  0 0 0 0 0.06  0 0 0 0.56 -0.12'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23c2d)'/%3E%3C/svg%3E");
+}
+
+.frost-texture-layer[data-texture="reeded"] {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.54) 0px,
+      rgba(255, 255, 255, 0.18) 2px,
+      rgba(255, 255, 255, 0.02) 7px,
+      rgba(15, 23, 42, 0.11) 12px,
+      rgba(15, 23, 42, 0.22) 14px,
+      rgba(255, 255, 255, 0.38) 15px,
+      rgba(255, 255, 255, 0.54) 16px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='rf'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.34 -0.10'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23rf)'/%3E%3C/svg%3E");
+  background-size: 16px 100%, 140px 140px;
+}
+
+.frost-texture-layer[data-texture="reeded"][data-tone="dark"] {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.26) 0px,
+      rgba(255, 255, 255, 0.08) 2px,
+      rgba(255, 255, 255, 0.0) 7px,
+      rgba(0, 0, 0, 0.24) 12px,
+      rgba(0, 0, 0, 0.42) 14px,
+      rgba(255, 255, 255, 0.16) 15px,
+      rgba(255, 255, 255, 0.26) 16px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='rfd'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.9  0 0 0 0 0.95  0 0 0 0 1  0 0 0 0.20 -0.08'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23rfd)'/%3E%3C/svg%3E");
+}
+
+.frost-texture-layer[data-texture="privacy_grid"] {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.48) 0px,
+      rgba(255, 255, 255, 0.14) 2px,
+      rgba(255, 255, 255, 0.0) 9px,
+      rgba(15, 23, 42, 0.12) 15px,
+      rgba(15, 23, 42, 0.22) 17px,
+      rgba(255, 255, 255, 0.48) 18px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.44) 0px,
+      rgba(255, 255, 255, 0.12) 2px,
+      rgba(255, 255, 255, 0.0) 9px,
+      rgba(15, 23, 42, 0.11) 15px,
+      rgba(15, 23, 42, 0.20) 17px,
+      rgba(255, 255, 255, 0.44) 18px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='mg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.26 -0.08'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23mg)'/%3E%3C/svg%3E");
+  background-size: 18px 18px, 18px 18px, 120px 120px;
+}
+
+.frost-texture-layer[data-texture="privacy_grid"][data-tone="dark"] {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.24) 0px,
+      rgba(255, 255, 255, 0.06) 2px,
+      rgba(255, 255, 255, 0.0) 9px,
+      rgba(0, 0, 0, 0.24) 15px,
+      rgba(0, 0, 0, 0.38) 17px,
+      rgba(255, 255, 255, 0.24) 18px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.06) 2px,
+      rgba(255, 255, 255, 0.0) 9px,
+      rgba(0, 0, 0, 0.22) 15px,
+      rgba(0, 0, 0, 0.36) 17px,
+      rgba(255, 255, 255, 0.22) 18px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='mgd'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.9  0 0 0 0 0.95  0 0 0 0 1  0 0 0 0.18 -0.06'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23mgd)'/%3E%3C/svg%3E");
+}
+
+.frost-texture-layer[data-texture="diagonal_weave"] {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.44) 0px,
+      rgba(255, 255, 255, 0.12) 2px,
+      rgba(255, 255, 255, 0.0) 6px,
+      rgba(15, 23, 42, 0.14) 10px,
+      rgba(255, 255, 255, 0.44) 12px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.24) 0px,
+      rgba(255, 255, 255, 0.0) 5px,
+      rgba(15, 23, 42, 0.10) 10px,
+      rgba(255, 255, 255, 0.24) 12px
+    );
+}
+
+.frost-texture-layer[data-texture="diagonal_weave"][data-tone="dark"] {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.05) 2px,
+      rgba(255, 255, 255, 0.0) 6px,
+      rgba(0, 0, 0, 0.30) 10px,
+      rgba(255, 255, 255, 0.22) 12px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.0) 5px,
+      rgba(0, 0, 0, 0.22) 10px,
+      rgba(255, 255, 255, 0.14) 12px
+    );
+}
+
+.frost-texture-layer[data-texture="smooth"] {
+  background-image:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.0) 56%),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.04) 48%,
+      rgba(15, 23, 42, 0.08) 100%
+    );
+}
+
+.frost-texture-layer[data-texture="smooth"][data-tone="dark"] {
+  background-image:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.0) 56%),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.02) 48%,
+      rgba(0, 0, 0, 0.22) 100%
+    );
+}

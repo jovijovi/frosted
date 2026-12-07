@@ -6,21 +6,22 @@ A lightweight, cross-platform frameless frosted-glass desktop overlay built with
 
 ## Features
 
-- **Frameless & Resizable**: Borderless frosted glass pane with drag-anywhere movement, 8-directional edge/corner resizing, a hard `128×128` minimum size, and fullscreen mode (`Esc` exits fullscreen, `F11` toggles fullscreen).
-- **Floating Right-Click Settings**: Right-click anywhere inside the glass to open an independent borderless settings popover positioned next to the pointer (stays fully usable even at `128×128`):
-  - **Blur Intensity** (`0–100%`)
-  - **Frost Palette** (6 curated tints + inline custom Hue / Saturation / Lightness / HEX picker)
+- **Frameless & Resizable**: Borderless frosted glass pane with drag-anywhere movement, 8-directional edge/corner resizing, a hard `128×128` minimum size, and fullscreen mode (`Esc` exits fullscreen, `F11` toggles fullscreen). The frosted surface stays clean with no in-window right-click popup.
+- **System Tray Control Hub & Floating Settings Window**: All controls live cleanly under the system tray icon (quick submenus for **Frost Texture**, **Frost Palette**, **Always on Top**, **Fullscreen**, **Reset Appearance**, plus **Open Settings…** for a draggable, stay-open floating inspector):
+  - **Frost Intensity** (`0–100%` — scales OS/GNOME blur radius and surface frost diffusion/texture depth)
   - **Opacity** (`5–100%`)
+  - **6 Built-in Frost Textures** with live specimen previews: *Fine Sandblast (细砂磨砂)*, *Coarse Frost (粗砂冰雾)*, *Reeded Glass (长虹竖纹)*, *Privacy Grid (方格压花)*, *Diagonal Satin (斜纹压花)*, and *Smooth Mist (纯净雾面)*
+  - **Frost Palette** (6 curated tints + inline custom Hue / Saturation / Lightness / HEX picker)
   - **Always on Top** & **Fullscreen** toggles
   - **Bilingual UI** (Simplified Chinese / English, follows system locale by default)
-- **System Tray & Persistence**: Automatically saves and restores window position, size, and appearance across restarts, with quick controls in the system tray.
+- **Persistence**: Automatically saves and restores window position, size, texture, and appearance across restarts.
 - **Zero-Flash Cross-Platform Native Backdrop Blur**:
   - **macOS**: Continuous native CoreGraphics behind-window Gaussian blur (`CGSSetWindowBackgroundBlurRadius`, 0–64 px) with `NSVisualEffectView` fallback.
   - **Windows**: Native DWM Blur / Acrylic with dynamic tint composition.
   - **Linux (AppImage)**:
     - **Native Wayland**: Direct client bindings for `ext-background-effect-v1` (GNOME 51+, KWin 6.5+, Niri, COSMIC) and `org_kde_kwin_blur_manager` (KDE Plasma 5/6).
     - **Native X11**: Automatic `_NET_WM_CM_S{n}` detection (`KWin`, `picom`, `compton`) applying `_KDE_NET_WM_BLUR_BEHIND_REGION`.
-    - **GNOME 45–50 (User-Selectable)**: Choose directly in the right-click settings panel between **Standalone mode** (zero extensions, flash-free translucent frost—also compatible with *Blur My Shell*) or **Frosted GNOME Extension** (built-in companion extension installed on demand to `~/.local/share/gnome-shell/extensions/frosted-blur@jovijovi/` for 60fps GPU `Shell.BlurEffect` with live D-Bus blur-radius control, uninstallable in one click).
+    - **GNOME 45–50 (User-Selectable)**: Choose directly in the tray-launched settings window between **Standalone mode** (zero extensions, flash-free optical frost with built-in textures—also compatible with *Blur My Shell*) or **Frosted GNOME Extension** (built-in companion extension installed on demand to `~/.local/share/gnome-shell/extensions/frosted-blur@jovijovi/` for 60fps GPU `Shell.BlurEffect` with live D-Bus blur-radius control, uninstallable in one click).
 
 ## Development
 

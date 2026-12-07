@@ -8,20 +8,38 @@
   </head>
   <body>
     <section id="settings-panel" class="panel" role="dialog" aria-label="Frosted Settings">
-      <header class="panel-header">
+      <header id="panel-header" class="panel-header">
         <div class="brand">
           <span class="brand-dot" aria-hidden="true"></span>
           <span class="brand-title">Frosted</span>
         </div>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" class="lang-btn" data-lang="zh">中</button>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="zh">中</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+          <button
+            id="btn-close"
+            type="button"
+            class="close-btn"
+            aria-label="Close settings"
+            title="Close settings"
+          >
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 4.5l7 7M11.5 4.5l-7 7"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
         </div>
       </header>
 
       <div class="section">
         <div class="control-row">
-          <label for="blur-range" class="control-label" data-i18n="blurStrength">Blur Intensity</label>
+          <label for="blur-range" class="control-label" data-i18n="blurStrength">Frost Intensity</label>
           <output id="blur-value" class="control-value" for="blur-range">65%</output>
         </div>
         <input
@@ -47,6 +65,19 @@
           step="1"
           value="52"
         />
+      </div>
+
+      <div class="section">
+        <div class="control-row">
+          <span class="control-label" data-i18n="frostTexture">Frost Texture</span>
+          <span id="texture-name-readout" class="control-value">Fine Sandblast</span>
+        </div>
+        <div
+          id="texture-grid"
+          class="texture-grid"
+          role="radiogroup"
+          aria-label="Frost texture presets"
+        ></div>
       </div>
 
       <div class="section">
@@ -114,21 +145,21 @@
 
       <div id="gnome-blur-section" class="section gnome-section" hidden>
         <div class="gnome-header">
-          <span class="control-label" data-i18n="linuxBlurEngine">Linux Blur Mode</span>
+          <span class="control-label" data-i18n="linuxBlurEngine">GNOME Blur Engine</span>
           <span id="ext-status-badge" class="status-badge">
             <span id="ext-status-dot" class="status-dot" aria-hidden="true"></span>
-            <span id="ext-status-text">Standalone</span>
+            <span id="ext-status-text">Surface frost</span>
           </span>
         </div>
 
-        <div class="mode-segmented mode-segmented-two" role="radiogroup" aria-label="Linux blur mode">
+        <div class="mode-segmented mode-segmented-two" role="radiogroup" aria-label="GNOME blur engine">
           <button type="button" class="mode-btn" role="radio" data-mode="standalone" data-i18n="modeStandalone">Standalone</button>
           <button type="button" class="mode-btn" role="radio" data-mode="gnome_extension" data-i18n="modeGnomeExtension">GNOME Ext</button>
         </div>
 
         <div id="ext-actions" class="ext-actions" hidden>
-          <button id="btn-install-ext" type="button" class="secondary-btn" data-i18n="extInstallBtn">
-            Install &amp; Enable Extension
+          <button id="btn-install-ext" type="button" class="secondary-btn secondary-btn-accent" data-i18n="extInstallBtn">
+            Install &amp; Enable GNOME Extension
           </button>
           <button id="btn-uninstall-ext" type="button" class="secondary-btn secondary-btn-quiet" data-i18n="extUninstallBtn" hidden>
             Uninstall Extension
