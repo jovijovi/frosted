@@ -32,12 +32,6 @@
 
 </div>
 
-<p align="center">
-  <img src="docs/assets/glass-textures-showcase.webp" alt="Frosted 内置 12 种建筑与隐私磨砂玻璃材质预览" width="100%" />
-  <br />
-  <sub>内置 12 种建筑与隐私玻璃材质 — 纯 CSS 与内联 SVG 光学表面引擎，针对浅色与深色调色盘分别校准。</sub>
-</p>
-
 ---
 
 ## 为什么做 Frosted？
@@ -60,20 +54,20 @@
 
 全部 12 种材质均以纯 CSS 与内联 SVG 实现，无需任何外部贴图资源；在 `0–100%` **磨砂强度** 与浅色 / 深色基调下均可呈现连贯细腻的光学质感。
 
-| 材质名称 | 光学视觉特征 |
-| :--- | :--- |
-| **细砂磨砂** | 细腻均匀的酸蚀微砂颗粒，适合日常轻度到重度隐私遮挡 |
-| **粗砂冰雾** | 粗颗粒结晶冰雾散射，具备更强颗粒感与厚实遮蔽效果 |
-| **长虹竖纹** | 经典建筑竖向肋条压花，自带纵向柱面高光与柔和折射感 |
-| **方格压花** | 立体方格玻璃砖压纹，有效打散底层文字轮廓 |
-| **斜纹压花** | 45° 交叉菱格缎面斜纹，兼具秩序感与细腻斜角反光 |
-| **纯净雾面** | 极简均匀高斯雾化，无额外肌理干扰，画面最纯粹 |
-| **大教堂玻璃** | 基于双角度 SVG Alpha 镜面光照生成的有机锤纹浮雕肌理 |
-| **雨滴玻璃** | 纵向雨痕流挂压纹，营造窗面雨滴滑落的立体光影 |
-| **海棠压花** | 经典复古海棠花压花玻璃，兼具装饰美感与强遮蔽性 |
-| **钻石棱镜** | 几何三角切面棱镜排布，呈现清脆利落的多面折光 |
-| **冰裂纹玻璃** | 无缝周期性 Voronoi 多边形裂纹，还原冰裂玻璃碎面光泽 |
-| **水波纹玻璃** | 周期性正弦流动波纹脊线，赋予玻璃柔和灵动的起伏感 |
+| 效果预览 | 材质名称 | 光学视觉特征 |
+| :---: | :--- | :--- |
+| <img src="docs/assets/textures/sandblasted.webp" width="128" height="67" alt="细砂磨砂效果预览" /> | **细砂磨砂** | 细腻均匀的酸蚀微砂颗粒，适合日常轻度到重度隐私遮挡 |
+| <img src="docs/assets/textures/coarse_frost.webp" width="128" height="67" alt="粗砂冰雾效果预览" /> | **粗砂冰雾** | 粗颗粒结晶冰雾散射，具备更强颗粒感与厚实遮蔽效果 |
+| <img src="docs/assets/textures/reeded.webp" width="128" height="67" alt="长虹竖纹效果预览" /> | **长虹竖纹** | 经典建筑竖向肋条压花，自带纵向柱面高光与柔和折射感 |
+| <img src="docs/assets/textures/privacy_grid.webp" width="128" height="67" alt="方格压花效果预览" /> | **方格压花** | 立体方格玻璃砖压纹，有效打散底层文字轮廓 |
+| <img src="docs/assets/textures/diagonal_weave.webp" width="128" height="67" alt="斜纹压花效果预览" /> | **斜纹压花** | 45° 交叉菱格缎面斜纹，兼具秩序感与细腻斜角反光 |
+| <img src="docs/assets/textures/smooth.webp" width="128" height="67" alt="纯净雾面效果预览" /> | **纯净雾面** | 极简均匀高斯雾化，无额外肌理干扰，画面最纯粹 |
+| <img src="docs/assets/textures/cathedral.webp" width="128" height="67" alt="大教堂玻璃效果预览" /> | **大教堂玻璃** | 基于双角度 SVG Alpha 镜面光照生成的有机锤纹浮雕肌理 |
+| <img src="docs/assets/textures/raindrop.webp" width="128" height="67" alt="雨滴玻璃效果预览" /> | **雨滴玻璃** | 纵向雨痕流挂压纹，营造窗面雨滴滑落的立体光影 |
+| <img src="docs/assets/textures/begonia.webp" width="128" height="67" alt="海棠压花效果预览" /> | **海棠压花** | 经典复古海棠花压花玻璃，兼具装饰美感与强遮蔽性 |
+| <img src="docs/assets/textures/diamond_facet.webp" width="128" height="67" alt="钻石棱镜效果预览" /> | **钻石棱镜** | 几何三角切面棱镜排布，呈现清脆利落的多面折光 |
+| <img src="docs/assets/textures/ice_crackle.webp" width="128" height="67" alt="冰裂纹玻璃效果预览" /> | **冰裂纹玻璃** | 无缝周期性 Voronoi 多边形裂纹，还原冰裂玻璃碎面光泽 |
+| <img src="docs/assets/textures/water_ripple.webp" width="128" height="67" alt="水波纹玻璃效果预览" /> | **水波纹玻璃** | 周期性正弦流动波纹脊线，赋予玻璃柔和灵动的起伏感 |
 
 ## 基本原理
 
@@ -336,7 +330,7 @@ frosted/
 ├── scripts/                    # 四段版本号同步/升版脚本（`version.py`）与单元测试
 ├── VERSION                     # `x.y.z.build` 版本号单一真相源
 └── docs/
-    ├── assets/                 # 文档视觉预览资源
+    ├── assets/                 # 玻璃材质预览缩略图
     └── decisions/              # 架构决策记录（ADR）
 ```
 
