@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 480 480" width="512" height="512">
+  <defs>
+    <linearGradient id="petal-0" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FDFF"/>
+      <stop offset="48%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <radialGradient id="medallion-0" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </radialGradient>
+
+    <linearGradient id="petal-1" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="48%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+    <radialGradient id="medallion-1" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </radialGradient>
+
+    <linearGradient id="petal-2" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ECFEFF"/>
+      <stop offset="48%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <radialGradient id="medallion-2" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </radialGradient>
+
+    <linearGradient id="petal-3" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDF2F8"/>
+      <stop offset="48%" stop-color="#F472B6"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <radialGradient id="medallion-3" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </radialGradient>
+
+    <linearGradient id="petal-4" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="48%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#3730A3"/>
+    </linearGradient>
+    <radialGradient id="medallion-4" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#3730A3"/>
+    </radialGradient>
+
+    <linearGradient id="petal-5" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="48%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+    <radialGradient id="medallion-5" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FDBA74"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </radialGradient>
+
+    <linearGradient id="petal-6" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="48%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <radialGradient id="medallion-6" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </radialGradient>
+
+    <linearGradient id="petal-7" x1="256" y1="213" x2="256" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F3FF"/>
+      <stop offset="48%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <radialGradient id="medallion-7" cx="244" cy="104" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </radialGradient>
+
+    <linearGradient id="chassis-rim" x1="80" y1="60" x2="432" y2="452" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="50%" stop-color="#94A3B8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <radialGradient id="rose-core" cx="256" cy="256" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </radialGradient>
+
+    <path id="petal-shape" d="M 256 164 C 278 180, 276 200, 267 213 L 245 213 C 236 200, 234 180, 256 164 Z"/>
+
+    <g id="medallion-tracery">
+      <path d="M 206 116 A 50 50 0 0 1 256 66 L 256 116 Z" fill="#FFFFFF" opacity="0.26"/>
+      <circle cx="256" cy="116" r="19" fill="none" stroke="#0F172A" stroke-width="4.5"/>
+      <line x1="256" y1="66" x2="256" y2="97" stroke="#0F172A" stroke-width="4.5"/>
+      <line x1="256" y1="135" x2="256" y2="166" stroke="#0F172A" stroke-width="4.5"/>
+      <line x1="206" y1="116" x2="237" y2="116" stroke="#0F172A" stroke-width="4.5"/>
+      <line x1="275" y1="116" x2="306" y2="116" stroke="#0F172A" stroke-width="4.5"/>
+      <circle cx="256" cy="116" r="50" fill="none" stroke="#0F172A" stroke-width="5"/>
+      <circle cx="256" cy="116" r="46.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5"/>
+    </g>
+
+    <g id="petal-overlay">
+      <path d="M 256 164 L 256 213 L 245 213 C 236 200, 234 180, 256 164 Z" fill="#FFFFFF" opacity="0.30"/>
+      <use href="#petal-shape" fill="none" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+  </defs>
+
+  <!-- 1. Sculpted 8-lobe Gothic rose stone/lead medallion chassis -->
+  <path
+    d="M 419.94 188.10 A 72.00 72.00 0 0 1 419.94 323.90 A 72.00 72.00 0 0 1 323.90 419.94 A 72.00 72.00 0 0 1 188.10 419.94 A 72.00 72.00 0 0 1 92.06 323.90 A 72.00 72.00 0 0 1 92.06 188.10 A 72.00 72.00 0 0 1 188.10 92.06 A 72.00 72.00 0 0 1 323.90 92.06 A 72.00 72.00 0 0 1 419.94 188.10 Z"
+    fill="#111827"
+    stroke="url(#chassis-rim)"
+    stroke-width="5.5"
+    stroke-linejoin="round"
+  />
+
+  <!-- 2. Eight radiant stained-glass petals and outer medallions -->
+  <g transform="rotate(0 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-0)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-0)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(45 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-1)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-1)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(90 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-2)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-2)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(135 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-3)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-3)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(180 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-4)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-4)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(225 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-5)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-5)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(270 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-6)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-6)"/>
+    <use href="#petal-overlay"/>
+  </g>
+  <g transform="rotate(315 256 256)">
+    <circle cx="256" cy="116" r="50" fill="url(#medallion-7)"/>
+    <use href="#medallion-tracery"/>
+    <use href="#petal-shape" fill="url(#petal-7)"/>
+    <use href="#petal-overlay"/>
+  </g>
+
+  <!-- 3. Crisp inner tracery ring and blazing frosted-sunlight rose heart -->
+  <circle cx="256" cy="256" r="42" fill="#0F172A"/>
+  <circle cx="256" cy="256" r="35" fill="url(#rose-core)" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="2"/>
+  <polygon points="256,224 265,247 288,256 265,265 256,288 247,265 224,256 247,247" fill="#FFFFFF"/>
+</svg>
