@@ -32,12 +32,6 @@
 
 </div>
 
-<p align="center">
-  <img src="docs/assets/glass-textures-showcase.webp" alt="Frosted 12 architectural and privacy glass textures showcase" width="100%" />
-  <br />
-  <sub>All 12 built-in architectural &amp; privacy glass textures — pure CSS &amp; inline SVG optical surface calibrated for light and dark tints.</sub>
-</p>
-
 ---
 
 ## Why Frosted?
@@ -60,20 +54,20 @@ Built with **Tauri v2** (Rust + TypeScript + vanilla CSS), Frosted avoids heavyw
 
 Every texture is rendered in pure CSS and inline SVG with zero external image assets and responds smoothly across `0–100%` **Frost Intensity** on both light and dark tints.
 
-| Texture | Optical Character |
-| :--- | :--- |
-| **Fine Sandblast** | Uniform silky acid-etched micro-grain for clean everyday privacy |
-| **Coarse Frost** | Deep crystalline frosted speckle with crisp icy scattering |
-| **Reeded Glass** | Classic architectural vertical fluted ribs with directional sheen |
-| **Privacy Grid** | Embossed square glass-block grid that breaks up fine text |
-| **Diagonal Satin** | Cross-hatched 45° diamond weave with satin bevel highlights |
-| **Smooth Mist** | Minimalist uniform Gaussian diffusion without surface pattern |
-| **Cathedral** | Organic hammered relief via dual-angle SVG alpha specular lighting |
-| **Rain Glass** | Vertical streaked raindrop rivulets with directional refraction |
-| **Begonia Press** | Heritage embossed floral-petal glass pattern |
-| **Diamond Prism** | Faceted triangular prism lattice catching crisp light reflections |
-| **Ice Crackle** | Seamless periodic Voronoi glass-fracture facets |
-| **Water Ripple** | Fluid periodic sinusoidal wave ridges across the pane |
+| Preview | Texture | Optical Character |
+| :---: | :--- | :--- |
+| <img src="docs/assets/textures/sandblasted.webp" width="128" height="67" alt="Fine Sandblast texture preview" /> | **Fine Sandblast** | Uniform silky acid-etched micro-grain for clean everyday privacy |
+| <img src="docs/assets/textures/coarse_frost.webp" width="128" height="67" alt="Coarse Frost texture preview" /> | **Coarse Frost** | Deep crystalline frosted speckle with crisp icy scattering |
+| <img src="docs/assets/textures/reeded.webp" width="128" height="67" alt="Reeded Glass texture preview" /> | **Reeded Glass** | Classic architectural vertical fluted ribs with directional sheen |
+| <img src="docs/assets/textures/privacy_grid.webp" width="128" height="67" alt="Privacy Grid texture preview" /> | **Privacy Grid** | Embossed square glass-block grid that breaks up fine text |
+| <img src="docs/assets/textures/diagonal_weave.webp" width="128" height="67" alt="Diagonal Satin texture preview" /> | **Diagonal Satin** | Cross-hatched 45° diamond weave with satin bevel highlights |
+| <img src="docs/assets/textures/smooth.webp" width="128" height="67" alt="Smooth Mist texture preview" /> | **Smooth Mist** | Minimalist uniform Gaussian diffusion without surface pattern |
+| <img src="docs/assets/textures/cathedral.webp" width="128" height="67" alt="Cathedral texture preview" /> | **Cathedral** | Organic hammered relief via dual-angle SVG alpha specular lighting |
+| <img src="docs/assets/textures/raindrop.webp" width="128" height="67" alt="Rain Glass texture preview" /> | **Rain Glass** | Vertical streaked raindrop rivulets with directional refraction |
+| <img src="docs/assets/textures/begonia.webp" width="128" height="67" alt="Begonia Press texture preview" /> | **Begonia Press** | Heritage embossed floral-petal glass pattern |
+| <img src="docs/assets/textures/diamond_facet.webp" width="128" height="67" alt="Diamond Prism texture preview" /> | **Diamond Prism** | Faceted triangular prism lattice catching crisp light reflections |
+| <img src="docs/assets/textures/ice_crackle.webp" width="128" height="67" alt="Ice Crackle texture preview" /> | **Ice Crackle** | Seamless periodic Voronoi glass-fracture facets |
+| <img src="docs/assets/textures/water_ripple.webp" width="128" height="67" alt="Water Ripple texture preview" /> | **Water Ripple** | Fluid periodic sinusoidal wave ridges across the pane |
 
 ## How It Works
 
@@ -336,7 +330,7 @@ frosted/
 ├── scripts/                    # Four-part version manager (`version.py`) & unit tests
 ├── VERSION                     # Single source of truth for `x.y.z.build`
 └── docs/
-    ├── assets/                 # Visual showcase assets
+    ├── assets/                 # Glass texture preview thumbnails
     └── decisions/              # Architecture Decision Record (ADR)
 ```
 
