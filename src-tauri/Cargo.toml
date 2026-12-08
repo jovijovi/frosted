@@ -1,6 +1,6 @@
 [package]
 name = "frosted"
-version = "0.1.0"
+version = "0.1.1"
 description = "Cross-platform frameless desktop frosted-glass overlay"
 authors = ["jovijovi"]
 license = "MIT"
