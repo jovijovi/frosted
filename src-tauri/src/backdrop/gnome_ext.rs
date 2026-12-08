@@ -1,11 +1,11 @@
 #[cfg(target_os = "linux")]
 use crate::backdrop::policy::GnomeExtensionState;
 #[cfg(target_os = "linux")]
+use crate::host_env::host_command;
+#[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
 use std::path::{Path, PathBuf};
-#[cfg(target_os = "linux")]
-use std::process::Command;
 #[cfg(target_os = "linux")]
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(target_os = "linux")]
@@ -185,7 +185,7 @@ pub fn update_gsettings_extension_list(raw: &str, uuid: &str, enable: bool) -> S
 
 #[cfg(target_os = "linux")]
 fn set_gsettings_enabled_extension(enable: bool) {
-    let Ok(out) = Command::new("gsettings")
+    let Ok(out) = host_command("gsettings")
         .args(["get", "org.gnome.shell", "enabled-extensions"])
         .output()
     else {
@@ -196,7 +196,7 @@ fn set_gsettings_enabled_extension(enable: bool) {
     }
     let current = String::from_utf8_lossy(&out.stdout);
     let updated = update_gsettings_extension_list(&current, EXTENSION_UUID, enable);
-    let _ = Command::new("gsettings")
+    let _ = host_command("gsettings")
         .args(["set", "org.gnome.shell", "enabled-extensions", &updated])
         .output();
 }
@@ -336,7 +336,7 @@ fn set_blur_sync(radius: u32, corner_radius: u32, enabled: bool) {
 
 #[cfg(target_os = "linux")]
 fn gnome_shell_knows_extension() -> bool {
-    Command::new("gnome-extensions")
+    host_command("gnome-extensions")
         .args(["info", EXTENSION_UUID])
         .output()
         .map(|o| o.status.success())
@@ -365,7 +365,7 @@ pub fn probe_extension() -> GnomeExtensionProbe {
 pub fn try_enable_if_installed_disabled() -> GnomeExtensionProbe {
     let probe = probe_extension();
     if probe.state == GnomeExtensionState::InstalledDisabled {
-        let _ = Command::new("gnome-extensions")
+        let _ = host_command("gnome-extensions")
             .args(["enable", EXTENSION_UUID])
             .output();
         std::thread::sleep(std::time::Duration::from_millis(120));
@@ -380,7 +380,7 @@ pub fn install_and_enable() -> Result<GnomeExtensionProbe, String> {
         default_data_home().ok_or_else(|| "cannot resolve XDG_DATA_HOME / HOME".to_string())?;
     install_extension_files(&data_home)?;
 
-    let enable_ok = Command::new("gnome-extensions")
+    let enable_ok = host_command("gnome-extensions")
         .args(["enable", EXTENSION_UUID])
         .output()
         .map(|o| o.status.success())
@@ -400,7 +400,7 @@ pub fn uninstall_and_disable() -> Result<GnomeExtensionProbe, String> {
     if GNOME_EXT_TOUCHED.swap(false, Ordering::SeqCst) {
         set_blur_sync(0, 0, false);
     }
-    let _ = Command::new("gnome-extensions")
+    let _ = host_command("gnome-extensions")
         .args(["disable", EXTENSION_UUID])
         .output();
     set_gsettings_enabled_extension(false);

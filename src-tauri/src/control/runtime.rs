@@ -61,21 +61,30 @@ pub(crate) fn collect_monitors(window: &WebviewWindow) -> Vec<MonitorInfo> {
         .collect()
 }
 
+/// Returns live window geometry only while the window is visible, because unmapped/hidden
+/// GTK windows may report placeholder `outer_position`/`outer_size` values.
+fn live_visible_window_rect(window: &WebviewWindow) -> Option<WindowRectDto> {
+    if !window.is_visible().unwrap_or(false) {
+        return None;
+    }
+    match (window.outer_position().ok(), window.outer_size().ok()) {
+        (Some(p), Some(s)) => Some(WindowRectDto {
+            x: p.x,
+            y: p.y,
+            width: s.width,
+            height: s.height,
+        }),
+        _ => None,
+    }
+}
+
 pub(crate) fn collect_control_snapshot(app: &AppHandle, state: &AppState) -> ControlSnapshot {
     let snap = state.snapshot();
     let (visible, position_supported, window_rect, monitors) =
         if let Some(main) = app.get_webview_window("main") {
             let visible = main.is_visible().unwrap_or(false);
             let position_supported = !window_is_native_wayland(&main);
-            let rect = match (main.outer_position().ok(), main.outer_size().ok()) {
-                (Some(p), Some(s)) => Some(WindowRectDto {
-                    x: p.x,
-                    y: p.y,
-                    width: s.width,
-                    height: s.height,
-                }),
-                _ => None,
-            };
+            let rect = live_visible_window_rect(&main);
             let monitors = collect_monitors(&main);
             (visible, position_supported, rect, monitors)
         } else {
@@ -109,23 +118,21 @@ fn apply_main_bounds(
     let monitors = collect_monitors(&main);
     let current_settings = state.settings_clone();
 
-    let cur_pos = main.outer_position().ok();
-    let cur_size = main.outer_size().ok();
-    let current_rect = WindowRect {
-        x: cur_pos
-            .map(|p| p.x)
-            .or(current_settings.bounds.x)
-            .unwrap_or(0),
-        y: cur_pos
-            .map(|p| p.y)
-            .or(current_settings.bounds.y)
-            .unwrap_or(0),
-        width: cur_size
-            .map(|s| s.width)
-            .unwrap_or(current_settings.bounds.width),
-        height: cur_size
-            .map(|s| s.height)
-            .unwrap_or(current_settings.bounds.height),
+    let live_rect = live_visible_window_rect(&main);
+    let scale = main.scale_factor().unwrap_or(1.0);
+    let current_rect = match live_rect {
+        Some(r) => WindowRect {
+            x: r.x,
+            y: r.y,
+            width: r.width,
+            height: r.height,
+        },
+        None => WindowRect {
+            x: current_settings.bounds.x.unwrap_or(0),
+            y: current_settings.bounds.y.unwrap_or(0),
+            width: (f64::from(current_settings.bounds.width) * scale).round() as u32,
+            height: (f64::from(current_settings.bounds.height) * scale).round() as u32,
+        },
     };
 
     let resolved = resolve_bounds_target(
