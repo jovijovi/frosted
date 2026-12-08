@@ -1,6 +1,7 @@
 pub mod backdrop;
 pub mod config;
 pub mod control;
+pub mod host_env;
 pub mod tray;
 
 /// Full four-part release version (`x.y.z.build`) injected from root `VERSION` by `build.rs`.

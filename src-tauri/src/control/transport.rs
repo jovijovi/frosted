@@ -1,4 +1,5 @@
 use crate::control::protocol::{ControlRequest, ControlResponse, VisibilityAction};
+use crate::host_env::{host_command, is_path_inside_current_appdir};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::fs;
@@ -597,7 +598,12 @@ fn spawn_gui_process(endpoint: &ControlEndpoint) -> Result<(), TransportError> {
     let current = std::env::current_exe().ok();
     let exe = resolve_launch_executable_from(appimage.as_deref(), current.as_deref())?;
 
-    let mut cmd = Command::new(&exe);
+    let mut cmd = if is_path_inside_current_appdir(&exe) {
+        // Extracted AppDir fallback (no valid $APPIMAGE): binary depends on its bundled $APPDIR libs.
+        Command::new(&exe)
+    } else {
+        host_command(&exe)
+    };
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
